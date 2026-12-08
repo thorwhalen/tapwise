@@ -46,8 +46,8 @@ export function attachGestures(el: HTMLElement, handlers: GestureHandlers): () =
     const p = local(e, origin);
     clientOf.set(p, { x: e.clientX, y: e.clientY });
     active = { id: e.pointerId, path: [p], origin };
-    pairer.down(p);
     handlers.onDown?.({ x: p.x, y: p.y });
+    pairer.down(p);
     try {
       el.setPointerCapture(e.pointerId);
     } catch {

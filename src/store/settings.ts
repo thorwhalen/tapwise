@@ -50,12 +50,14 @@ export function resetDone(store: KeyValueStore): void {
 export interface LessonPlace {
   exercise: number;
   step: number;
+  /** how many steps the lesson had when the place was kept: a changed lesson starts again */
+  of?: number;
 }
 
 export function loadPlace(store: KeyValueStore, lessonId: string): LessonPlace | null {
   const saved = store.get<Partial<LessonPlace>>(`place:${lessonId}`);
   return saved && Number.isInteger(saved.exercise) && Number.isInteger(saved.step)
-    ? { exercise: saved.exercise!, step: saved.step! }
+    ? { exercise: saved.exercise!, step: saved.step!, of: saved.of }
     : null;
 }
 

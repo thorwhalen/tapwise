@@ -38,6 +38,11 @@ const WELCOME_BACK_NOTE = 'Welcome back: carrying on where you left off.';
 /** The event the native app shells send when the phone's own Back button is pressed. */
 export const SYSTEM_BACK_EVENT = 'tapwise:system-back';
 
+/** The same place on the practice phone (by value: a way there and back is not "off track"). */
+function samePlace(a: SimState, b: SimState): boolean {
+  return a.app === b.app && a.overlay === b.overlay && a.stack.join('/') === b.stack.join('/') && JSON.stringify(a.photo) === JSON.stringify(b.photo);
+}
+
 function distance(state: SimState, goal: Parameters<typeof solve>[1], phone: Phone, platform: PlatformProfile): number {
   return solve(state, goal, phone, platform)?.length ?? Number.POSITIVE_INFINITY;
 }
@@ -75,7 +80,14 @@ export function Practice({
   now = () => Date.now(),
 }: PracticeProps) {
   const { phone } = catalogue;
-  const start = validPlace(resumeAt) ?? { exercise: 0, step: 0 };
+  const totalSteps = lesson.exercises.reduce((n, e) => n + e.steps.length, 0);
+  const [start] = useState(() => {
+    const place = validPlace(resumeAt);
+    if (!place) return { exercise: 0, step: 0 };
+    const ex = lesson.exercises[place.exercise];
+    // a place that no longer makes sense (the lesson changed) starts the lesson again
+    return reached(stepStart(ex, place.step, phone, platform), ex.steps[place.step].goal) ? { exercise: 0, step: 0 } : place;
+  });
   const [pos, setPos] = useState(start);
   const exercise = lesson.exercises[pos.exercise];
   const current = exercise.steps[pos.step];
@@ -91,10 +103,10 @@ export function Practice({
   function validPlace(place: LessonPlace | null): LessonPlace | null {
     if (!place) return null;
     const ex = lesson.exercises[place.exercise];
-    return ex && place.step >= 0 && place.step < ex.steps.length ? place : null;
+    const fits = ex && place.step >= 0 && place.step < ex.steps.length && (place.of === undefined || place.of === totalSteps);
+    return fits ? { exercise: place.exercise, step: place.step } : null;
   }
 
-  const totalSteps = lesson.exercises.reduce((n, e) => n + e.steps.length, 0);
   const stepNumber = lesson.exercises.slice(0, pos.exercise).reduce((n, e) => n + e.steps.length, 0) + pos.step + 1;
 
   // the idle clock: help rises after a long pause
@@ -113,7 +125,7 @@ export function Practice({
 
   // keep the learner's place, so leaving and coming back carries on here
   useEffect(() => {
-    if (status !== 'done') onPlace(pos);
+    if (status !== 'done') onPlace({ ...pos, of: totalSteps });
   }, [pos, status]);
 
   const next: Move | null = useMemo(
@@ -156,7 +168,10 @@ export function Practice({
       setSim(after);
       setStatus('praise');
       // count the lesson as done now, even if the learner stops during the praise
-      if (isLastStep()) onFinish(lesson.id);
+      if (isLastStep()) {
+        onFinish(lesson.id);
+        onPlace(null);
+      }
       return;
     }
     const before = distance(sim, current.goal, phone, platform);
@@ -167,11 +182,14 @@ export function Practice({
   }
 
   function onMiss(reason: MissReason) {
-    const after = ladderStep(ladder, { type: 'miss', now: now() });
-    setLadder(after);
-    // when help rises, show the new hint rather than the note about the miss
-    setNote(after.rung > ladder.rung ? null : MISS_NOTES[reason]);
+    setNote(MISS_NOTES[reason]);
+    setLadder((l) => ladderStep(l, { type: 'miss', now: now() }));
   }
+
+  // when help rises (asked for, after misses, or after a pause), the new hint replaces any note
+  useEffect(() => {
+    if (ladder.rung > 0) setNote(null);
+  }, [ladder.rung]);
 
   // the phone's own Back button (native app shells) acts on the practice phone, like a back swipe
   useEffect(() => {
@@ -186,17 +204,25 @@ export function Practice({
     return () => window.removeEventListener(SYSTEM_BACK_EVENT, onSystemBack);
   });
 
-  const offTrack = status === 'doing' && sim !== begun;
+  const offTrack = status === 'doing' && !samePlace(sim, begun);
   function restartStep() {
     setSim(begun);
     setNote(null);
+    document.getElementById('coach-task')?.focus();
   }
 
-  const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
+  const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
   function readAloud(text: string) {
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+    const synth = window.speechSynthesis;
+    synth.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = document.documentElement.lang || 'en';
+    u.rate = 0.9; // a little slower than usual
+    setTimeout(() => synth.speak(u), 50); // Safari can drop an utterance spoken right after cancel()
   }
+  useEffect(() => () => {
+    if (canSpeak) window.speechSynthesis.cancel();
+  }, []);
 
   const demo = showsDemo(ladder) ? next : null;
   const ring = showsHighlight(ladder) ? next : null;
@@ -261,7 +287,7 @@ export function Practice({
         ) : (
           <div class="coach-body">
             <div class="coach-live">
-              <p id="coach-task" class="coach-task" data-testid="task">
+              <p id="coach-task" class="coach-task" data-testid="task" tabIndex={-1}>
                 {say(current.say, platform)}
               </p>
               <div class="coach-tools">
@@ -332,6 +358,7 @@ export function Practice({
           onMove={onMove}
           onMiss={onMiss}
           onTouch={() => setNote(null)}
+          expected={next}
           highlight={ring}
           demo={demo}
           paused={status !== 'doing'}
