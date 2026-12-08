@@ -1,5 +1,19 @@
 {
-  "light": {"fg": "#1f1d1a", "muted_fg": "#4a4740", "border": "#b9b4a8"},
-  "dark": {"fg": "#f4f2ec", "muted_fg": "#c9c6be", "border": "#5a5852"},
-  "shape": {"radius": "16px", "border": "2px", "motion": "200 ms, gentle"}
+  "light": {
+    "fg": "#1f1d1a",
+    "muted_fg": "#4a4740",
+    "border": "#8a8478",
+    "primary": "#0b5e57",
+    "ring": "#0b5e57"
+  },
+  "dark": {
+    "fg": "#f4f2ec",
+    "muted_fg": "#c9c6be",
+    "border": "#7a776f"
+  },
+  "shape": {
+    "radius": "16px",
+    "border": "2px",
+    "motion": "200 ms, gentle"
+  }
 }

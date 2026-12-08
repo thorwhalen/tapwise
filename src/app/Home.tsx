@@ -22,7 +22,12 @@ export function Home({ lessons, done, onOpenLesson, onOpenSettings, installed }:
   return (
     <main class="home">
       <header class="home-header">
-        <h1>tapwise</h1>
+        <div class="home-title">
+          <h1>tapwise</h1>
+          <button class="button" type="button" onClick={onOpenSettings}>
+            <SettingsIcon size={22} aria-hidden /> Text size
+          </button>
+        </div>
         <p class="lead">Practise using a phone, safely. It is all pretend: nothing can break.</p>
         <button class="button button-primary button-big" type="button" onClick={() => onOpenLesson(nextUp.id)}>
           {allDone ? 'Practise again' : started ? `Continue: ${nextUp.title}` : 'Start practising'}
@@ -56,9 +61,6 @@ export function Home({ lessons, done, onOpenLesson, onOpenSettings, installed }:
       {!CONFIG.native && <GetTheApp installed={installed} />}
 
       <footer class="home-footer">
-        <button class="button button-quiet" type="button" onClick={onOpenSettings}>
-          <SettingsIcon size={22} aria-hidden /> Settings
-        </button>
         <p class="small">
           tapwise {CONFIG.version} · free and open source · <a href={CONFIG.repoUrl}>source code</a>
         </p>

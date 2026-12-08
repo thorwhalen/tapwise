@@ -103,3 +103,14 @@ export async function perform(page: Page, gesture: string, key: string) {
       throw new Error(`cannot perform "${gesture}"`);
   }
 }
+
+/** A real touch held for `holdMs` at the middle of an element (a slow tap, or a long press). */
+export async function touchHold(page: Page, key: string, holdMs: number) {
+  const b = await box(phone(page).locator(`[data-key="${key}"]`).first());
+  const p = [{ x: b.x + b.width / 2, y: b.y + b.height / 2, id: 1, radiusX: 4, radiusY: 4, force: 1 }];
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: p });
+  await page.waitForTimeout(holdMs);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+}

@@ -10,6 +10,8 @@ import { createTapPairer, DEFAULT_GESTURE_CONFIG, recognize, type Gesture, type 
 export interface GestureHandlers {
   /** a finished gesture, with the viewport point where it started (for hit-testing) */
   onGesture: (g: Gesture, client: { x: number; y: number }) => void;
+  /** a touch that was neither a tap nor a swipe (it moved a little, then stopped) */
+  onUnclear?: () => void;
   /** a finger went down, for immediate feedback (a touch ripple) */
   onDown?: (at: { x: number; y: number }) => void;
   /** should a tap at this viewport point wait to see if a second tap follows? */
@@ -31,9 +33,10 @@ export function attachGestures(el: HTMLElement, handlers: GestureHandlers): () =
     },
   );
 
+  // coordinates inside the element's border, where its edge zones are drawn
   const local = (e: PointerEvent, origin: DOMRect): Point => ({
-    x: e.clientX - origin.left,
-    y: e.clientY - origin.top,
+    x: e.clientX - origin.left - el.clientLeft,
+    y: e.clientY - origin.top - el.clientTop,
     t: e.timeStamp,
   });
 
@@ -43,6 +46,7 @@ export function attachGestures(el: HTMLElement, handlers: GestureHandlers): () =
     const p = local(e, origin);
     clientOf.set(p, { x: e.clientX, y: e.clientY });
     active = { id: e.pointerId, path: [p], origin };
+    pairer.down(p);
     handlers.onDown?.({ x: p.x, y: p.y });
     try {
       el.setPointerCapture(e.pointerId);
@@ -61,12 +65,19 @@ export function attachGestures(el: HTMLElement, handlers: GestureHandlers): () =
     const { path, origin } = active;
     path.push(local(e, origin));
     active = null;
-    const g = recognize(path, { width: origin.width, height: origin.height }, config);
+    const g = recognize(path, { width: el.clientWidth, height: el.clientHeight }, config);
     if (g) pairer.push(g);
+    else {
+      pairer.flush();
+      handlers.onUnclear?.();
+    }
   }
 
   function cancel(e: PointerEvent) {
-    if (active && e.pointerId === active.id) active = null;
+    if (active && e.pointerId === active.id) {
+      active = null;
+      pairer.flush();
+    }
   }
 
   el.addEventListener('pointerdown', down);

@@ -19,7 +19,7 @@ export const LESSONS: readonly Lesson[] = Object.freeze([
             goal: { kind: 'at', app: 'messages', screen: 'inbox' },
             hints: [
               'Tapping means touching the screen once, lightly, and lifting your finger straight away.',
-              'The Messages icon is green, with an envelope on it.',
+              'The Messages icon is green, with a speech bubble on it.',
             ],
           },
           {
@@ -80,7 +80,7 @@ export const LESSONS: readonly Lesson[] = Object.freeze([
             say: 'This photo has no Back button. Go back to the albums: {backSwipe}.',
             goal: { kind: 'at', app: 'photos', screen: 'albums' },
             hints: [
-              'Start right at the edge of the screen, not in the middle.',
+              'Start right at the edge of the practice phone, not in the middle.',
               'Keep your finger on the glass while you slide, and lift it after the middle.',
             ],
           },
@@ -326,7 +326,7 @@ export const LESSONS: readonly Lesson[] = Object.freeze([
           {
             say: 'Open Photos.',
             goal: { kind: 'at', app: 'photos' },
-            hints: ['Photos has a flower on an orange icon.'],
+            hints: ['Photos has a picture on an orange icon.'],
           },
           {
             say: 'Go to the home screen again.',
@@ -382,7 +382,7 @@ export function lessonById(id: string): Lesson | undefined {
 
 /** Resolve a lesson text for a platform: pick its variant and fill its {placeholders}. */
 export function say(text: Text, platform: PlatformProfile): string {
-  const raw = typeof text === 'string' ? text : text[platform.id];
+  const raw = typeof text === 'string' ? text : text[platform.family];
   const values: Record<string, string> = {
     ...platform.words,
     more: platform.moreGlyph,

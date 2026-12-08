@@ -2,7 +2,7 @@
  * The learner's settings and progress, read and written through a `KeyValueStore`.
  */
 import type { KeyValueStore } from './kv';
-import { detectPlatform, type PlatformId } from '../platform/profiles';
+import { detectPlatform, isPlatformId, type PlatformId } from '../platform/profiles';
 
 export const TEXT_SIZES = ['large', 'larger', 'largest'] as const;
 export type TextSize = (typeof TEXT_SIZES)[number];
@@ -20,7 +20,7 @@ export function loadSettings(store: KeyValueStore, userAgent: string): Settings 
   const saved = store.get<Partial<Settings>>('settings') ?? {};
   const defaults = defaultSettings(userAgent);
   return {
-    platform: saved.platform === 'ios' || saved.platform === 'android' ? saved.platform : defaults.platform,
+    platform: isPlatformId(saved.platform) ? saved.platform : defaults.platform,
     textSize: TEXT_SIZES.includes(saved.textSize as TextSize) ? (saved.textSize as TextSize) : defaults.textSize,
   };
 }

@@ -3,8 +3,9 @@
  *
  * It only reads this app's own files; it sends nothing anywhere and sees nothing the learner does.
  * The build id and the file list are filled in at build time (vite.config.ts). A new build changes
- * this file, so the browser installs a new worker that keeps every file of the new build first,
- * then drops the old ones, so a page never mixes two builds.
+ * this file, so the browser installs a new worker that keeps every file of the new build. The new
+ * worker waits until no page of the old build is open (no skipWaiting), and only then drops the old
+ * files, so an open page never loses a file it may still load.
  */
 const BUILD_ID = '__BUILD_ID__';
 const PRECACHE = "__PRECACHE__";
@@ -16,8 +17,7 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => cache.addAll(PRECACHE.map((file) => new URL(file, SCOPE).href)))
-      .then(() => self.skipWaiting()),
+      .then((cache) => cache.addAll(PRECACHE.map((file) => new URL(file, SCOPE).href))),
   );
 });
 

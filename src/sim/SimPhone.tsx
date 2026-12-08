@@ -11,8 +11,8 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import {
-  Bookmark, Cake, ChevronRight, CircleHelp, Clock, Heart, House, Leaf, Library, Mail, Menu, Music, Search,
-  Send, Settings, Soup, Star, User, type LucideIcon,
+  Bookmark, Cake, ChefHat, ChevronRight, CircleHelp, Clock, Heart, House, Image, Leaf, Library, Mail, Menu,
+  MessageCircle, Music, Newspaper, Search, Send, Settings, Soup, Star, User, type LucideIcon,
 } from 'lucide-preact';
 import { attachGestures } from '../gestures/attach';
 import { DEFAULT_GESTURE_CONFIG, type Gesture } from '../gestures/recognizer';
@@ -23,8 +23,11 @@ import { currentScreen, movesFrom, type Move, type Phone, type SimState } from '
 const ICONS: Record<Icon, LucideIcon> = {
   home: House, search: Search, library: Library, browse: Star, star: Star, heart: Heart, settings: Settings,
   person: User, mail: Mail, send: Send, help: CircleHelp, bookmark: Bookmark, clock: Clock, music: Music,
-  leaf: Leaf, cake: Cake, soup: Soup,
+  leaf: Leaf, cake: Cake, soup: Soup, chat: MessageCircle, image: Image, newspaper: Newspaper, chef: ChefHat,
 };
+
+/** Why a gesture did nothing, so the coach can say something useful. */
+export type MissReason = 'nothing-there' | 'long-press' | 'unclear';
 
 /** What the demonstration finger acts out; `scroll-up`/`scroll-down` when the target is off screen. */
 export type DemoGesture = Move['gesture'] | 'scroll-up' | 'scroll-down';
@@ -34,7 +37,7 @@ export interface SimPhoneProps {
   platform: PlatformProfile;
   state: SimState;
   onMove: (move: Move) => void;
-  onMiss: () => void;
+  onMiss: (reason: MissReason) => void;
   /** the move whose target gets a ring */
   highlight?: Move | null;
   /** the move the finger demonstrates */
@@ -81,11 +84,11 @@ export function SimPhone({ phone, platform, state, onMove, onMiss, highlight, de
       const { state, platform, onMove, onMiss, paused } = live.current;
       if (paused) return;
       const gesture = platform.interpret(g);
-      if (!gesture) return onMiss();
+      if (!gesture) return onMiss(g.kind === 'press' ? 'long-press' : 'nothing-there');
       const moves = movesFrom(state, phone, platform);
       if (gesture === 'edge-back' || gesture === 'home-swipe') {
         const m = moves.find((m) => m.gesture === gesture);
-        return m ? onMove(m) : onMiss();
+        return m ? onMove(m) : onMiss('nothing-there');
       }
       for (const key of keysAt(client)) {
         const m = moves.find((m) => m.gesture === gesture && m.key === key);
@@ -99,11 +102,14 @@ export function SimPhone({ phone, platform, state, onMove, onMiss, highlight, de
           return;
         }
       }
-      onMiss();
+      onMiss('nothing-there');
     }
 
     return attachGestures(el, {
       onGesture,
+      onUnclear: () => {
+        if (!live.current.paused) live.current.onMiss('unclear');
+      },
       onDown: (at) => {
         const id = ++rippleId;
         setRipples((r) => [...r, { id, ...at }]);
@@ -125,6 +131,7 @@ export function SimPhone({ phone, platform, state, onMove, onMiss, highlight, de
       data-app={state.app ?? 'home'}
       data-screen={state.stack[state.stack.length - 1] ?? 'home'}
       aria-label="Practice phone"
+      style={{ '--edge': `${DEFAULT_GESTURE_CONFIG.edge}px`, '--bottom-edge': `${DEFAULT_GESTURE_CONFIG.bottomEdge}px` }}
     >
       <StatusBar />
       <div class="sim-screen">
@@ -132,7 +139,7 @@ export function SimPhone({ phone, platform, state, onMove, onMiss, highlight, de
       </div>
       <div class="sim-zone sim-edge-left" data-zone="@edge" />
       <div class="sim-zone sim-edge-right" data-zone="@edge" />
-      <div class="sim-homebar" data-zone="@home" style={{ height: `${DEFAULT_GESTURE_CONFIG.bottomEdge}px` }}>
+      <div class="sim-homebar" data-zone="@home">
         <span class="sim-homebar-line" />
       </div>
       <div class="sim-overlay" data-overlay aria-hidden="true">
@@ -159,13 +166,20 @@ function HomeScreen({ apps }: { apps: readonly App[] }) {
     <div class="sim-home">
       {apps.map((a) => (
         <div class="sim-app-icon" data-key={`app:${a.id}`} key={a.id}>
-          <span class="sim-app-glyph" style={{ background: a.colour }} aria-hidden="true">
-            {a.glyph}
-          </span>
+          <AppIcon app={a} />
           <span class="sim-app-label">{a.name}</span>
         </div>
       ))}
     </div>
+  );
+}
+
+function AppIcon({ app }: { app: App }) {
+  const Glyph = ICONS[app.icon];
+  return (
+    <span class="sim-app-glyph" style={{ background: app.colour }} aria-hidden="true">
+      <Glyph size={32} aria-hidden />
+    </span>
   );
 }
 
@@ -303,8 +317,11 @@ function BlockView({ block, state }: { block: Block; state: SimState }) {
 
 /** Where on the practice phone a move is done, and how the finger should act it out. */
 function targetOf(root: HTMLElement, move: Move, platform: PlatformProfile): { box: Box; gesture: DemoGesture } | null {
+  // the overlay is laid out inside the phone's border: measure from there
   const phone = root.getBoundingClientRect();
-  const rel = (r: DOMRect): Box => ({ x: r.left - phone.left, y: r.top - phone.top, w: r.width, h: r.height });
+  const ox = phone.left + root.clientLeft;
+  const oy = phone.top + root.clientTop;
+  const rel = (r: DOMRect): Box => ({ x: r.left - ox, y: r.top - oy, w: r.width, h: r.height });
   if (move.key === '@edge') {
     const edge = root.querySelector<HTMLElement>(platform.backSwipes[0].edge === 'left' ? '.sim-edge-left' : '.sim-edge-right');
     return edge ? { box: rel(edge.getBoundingClientRect()), gesture: move.gesture } : null;
@@ -323,6 +340,13 @@ function targetOf(root: HTMLElement, move: Move, platform: PlatformProfile): { b
     if (r.bottom > s.bottom) return { box: rel(s), gesture: 'scroll-up' };
   }
   return { box: rel(r), gesture: move.gesture };
+}
+
+/** A box grown by `pad` on every side, kept within the phone's screen. */
+function inside(b: Box, width: number, height: number, pad: number): Box {
+  const x = Math.max(0, b.x - pad);
+  const y = Math.max(0, b.y - pad);
+  return { x, y, w: Math.min(width, b.x + b.w + pad) - x, h: Math.min(height, b.y + b.h + pad) - y };
 }
 
 function Guide({
@@ -346,7 +370,7 @@ function Guide({
       const el = root.current;
       if (!el) return;
       const h = highlight ? targetOf(el, highlight, platform) : null;
-      setRing(h ? h.box : null);
+      setRing(h ? inside(h.box, el.clientWidth, el.clientHeight, 6) : null);
       const d = demo ? targetOf(el, demo, platform) : null;
       setFinger(d && demo ? { ...d, moveKey: demo.key } : null);
     };
@@ -368,7 +392,7 @@ function Guide({
         <span
           class="sim-ring"
           data-testid="hint-ring"
-          style={{ left: `${ring.x - 6}px`, top: `${ring.y - 6}px`, width: `${ring.w + 12}px`, height: `${ring.h + 12}px` }}
+          style={{ left: `${ring.x}px`, top: `${ring.y}px`, width: `${ring.w}px`, height: `${ring.h}px` }}
         />
       )}
       {finger && <Finger {...finger} />}
@@ -388,7 +412,7 @@ function Finger({ box, gesture, moveKey }: { box: Box; gesture: DemoGesture; mov
     'swipe-right': { x: cx - travel / 2, y: cy, dx: travel, dy: 0 },
     'swipe-up': { x: cx, y: cy + travel / 2, dx: 0, dy: -travel },
     'swipe-down': { x: cx, y: cy - travel / 2, dx: 0, dy: travel },
-    'edge-back': box.x < 50 ? { x: box.x + 6, y: cy, dx: 160, dy: 0 } : { x: box.x + box.w - 6, y: cy, dx: -160, dy: 0 },
+    'edge-back': box.x < 50 ? { x: box.x + 12, y: cy, dx: 160, dy: 0 } : { x: box.x + box.w - 12, y: cy, dx: -160, dy: 0 },
     'home-swipe': { x: cx, y: cy, dx: 0, dy: -170 },
     'scroll-up': { x: cx, y: box.y + box.h * 0.75, dx: 0, dy: -box.h * 0.45 },
     'scroll-down': { x: cx, y: box.y + box.h * 0.3, dx: 0, dy: box.h * 0.45 },

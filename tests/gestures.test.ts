@@ -48,7 +48,7 @@ describe('createTapPairer', () => {
     });
     return { out, timers, pairer };
   }
-  const tap = (x: number, t: number) => ({ kind: 'tap' as const, at: { x, y: 100, t } });
+  const tap = (x: number, t: number, holdMs = 60) => ({ kind: 'tap' as const, at: { x, y: 100, t }, liftedAt: t + holdMs });
 
   it('emits a tap at once where no double tap is wanted', () => {
     const { out, pairer } = harness(false);
@@ -71,11 +71,22 @@ describe('createTapPairer', () => {
     expect(out.map((g) => g.kind)).toEqual(['tap']);
   });
 
-  it('keeps two slow taps as two taps', () => {
-    const { out, pairer } = harness(true);
+  it('keeps two taps far apart in time as two taps', () => {
+    const { out, timers, pairer } = harness(true);
     pairer.push(tap(100, 0));
     pairer.push(tap(100, 900));
-    expect(out.map((g) => g.kind)).toEqual(['tap']);
+    timers.forEach((fn) => fn());
+    expect(out.map((g) => g.kind)).toEqual(['tap', 'tap']);
+  });
+
+  it('pairs a slow double tap: long touches, a short gap between them', () => {
+    // two 300 ms touches, 250 ms apart: the second starts 550 ms after the first
+    const { out, timers, pairer } = harness(true);
+    pairer.push(tap(100, 0, 300));
+    pairer.down({ x: 102, y: 100, t: 550 });
+    timers.forEach((fn) => fn()); // the window closes while the second finger is still down
+    pairer.push(tap(102, 550, 300));
+    expect(out.map((g) => g.kind)).toEqual(['doubletap']);
   });
 });
 

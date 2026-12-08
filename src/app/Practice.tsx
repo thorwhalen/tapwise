@@ -9,8 +9,8 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Check, Lightbulb, X } from 'lucide-preact';
 import { APPS } from '../sim/apps';
-import { SimPhone } from '../sim/SimPhone';
-import { apply, HOME, makePhone, openAt, reached, solve, type Move, type SimState } from '../sim/state';
+import { SimPhone, type MissReason } from '../sim/SimPhone';
+import { apply, HOME, makePhone, movesFrom, openAt, reached, solve, type Move, type SimState } from '../sim/state';
 import { LESSONS, say } from '../lessons/catalogue';
 import type { Exercise, Lesson } from '../lessons/schema';
 import { DEFAULT_LADDER_CONFIG, demoRung, highlightRung, hintsShown, showsDemo, showsHighlight, startLadder, step as ladderStep } from '../coach/ladder';
@@ -20,7 +20,17 @@ const PHONE = makePhone(APPS);
 /** how long "Well done" shows before the next step */
 const PRAISE_MS = 1400;
 /** how long a "nothing happened" note stays */
-const NOTE_MS = 2500;
+const NOTE_MS = 3500;
+
+/** What to say when a touch did nothing. */
+const MISS_NOTES: Record<MissReason, string> = {
+  'nothing-there': 'Nothing happens there. Try again.',
+  'long-press': 'That was a long touch. A tap is quick: touch, and lift your finger straight away.',
+  unclear: 'Your finger moved a little. For a tap keep it still; for a swipe, slide further.',
+};
+
+/** The event the native app shells send when the phone's own Back button is pressed. */
+export const SYSTEM_BACK_EVENT = 'tapwise:system-back';
 
 function startOf(exercise: Exercise): SimState {
   const { app, stack } = exercise.start;
@@ -83,21 +93,31 @@ export function Practice({ lesson, platform, onFinish, onStop, onOpenLesson, now
     [sim, current, platform, status],
   );
 
+  /** Move to the next step that is not already done, or finish. */
   function advance() {
-    const lastStep = pos.step + 1 >= exercise.steps.length;
-    const lastExercise = pos.exercise + 1 >= lesson.exercises.length;
-    if (lastStep && lastExercise) {
-      setStatus('done');
-      onFinish(lesson.id);
-      return;
+    let { exercise: e, step: st } = pos;
+    let state = sim;
+    for (;;) {
+      const ex = lesson.exercises[e];
+      if (st + 1 < ex.steps.length) st += 1;
+      else if (e + 1 < lesson.exercises.length) {
+        e += 1;
+        st = 0;
+        state = startOf(lesson.exercises[e]);
+      } else {
+        setStatus('done');
+        onFinish(lesson.id);
+        return;
+      }
+      if (!reached(state, lesson.exercises[e].steps[st].goal)) break;
     }
-    const nextPos = lastStep ? { exercise: pos.exercise + 1, step: 0 } : { exercise: pos.exercise, step: pos.step + 1 };
-    const nextExercise = lesson.exercises[nextPos.exercise];
-    if (lastStep) setSim(startOf(nextExercise));
-    setPos(nextPos);
-    setLadder(startLadder(nextExercise.steps[nextPos.step].hints.length, now()));
+    setSim(state);
+    setPos({ exercise: e, step: st });
+    setLadder(startLadder(lesson.exercises[e].steps[st].hints.length, now()));
     setStatus('doing');
   }
+
+  const isLastStep = () => pos.exercise + 1 >= lesson.exercises.length && pos.step + 1 >= exercise.steps.length;
 
   function onMove(move: Move) {
     const after = apply(sim, move.action, PHONE);
@@ -105,6 +125,8 @@ export function Practice({ lesson, platform, onFinish, onStop, onOpenLesson, now
     if (reached(after, current.goal)) {
       setSim(after);
       setStatus('praise');
+      // count the lesson as done now, even if the learner stops during the praise
+      if (isLastStep()) onFinish(lesson.id);
       return;
     }
     const closer = distance(after, current.goal, platform) < distance(sim, current.goal, platform);
@@ -112,10 +134,23 @@ export function Practice({ lesson, platform, onFinish, onStop, onOpenLesson, now
     setLadder((l) => ladderStep(l, { type: closer ? 'progress' : 'miss', now: now() }));
   }
 
-  function onMiss() {
-    setNote('Nothing happens there. Try again.');
+  function onMiss(reason: MissReason) {
+    setNote(MISS_NOTES[reason]);
     setLadder((l) => ladderStep(l, { type: 'miss', now: now() }));
   }
+
+  // the phone's own Back button (native app shells) acts on the practice phone, like a back swipe
+  useEffect(() => {
+    const onSystemBack = (e: Event) => {
+      e.preventDefault();
+      if (status !== 'doing') return;
+      const back = movesFrom(sim, PHONE, platform).find((m) => m.gesture === 'edge-back');
+      if (back) onMove(back);
+      else onMiss('nothing-there');
+    };
+    window.addEventListener(SYSTEM_BACK_EVENT, onSystemBack);
+    return () => window.removeEventListener(SYSTEM_BACK_EVENT, onSystemBack);
+  });
 
   const demo = showsDemo(ladder) ? next : null;
   const ring = showsHighlight(ladder) ? next : null;
@@ -134,7 +169,8 @@ export function Practice({ lesson, platform, onFinish, onStop, onOpenLesson, now
       <section class="coach" aria-labelledby="coach-task">
         <div class="coach-top">
           <span class="coach-lesson">
-            Step {Math.min(stepNumber, totalSteps)} of {totalSteps} · {lesson.title}
+            Step {Math.min(stepNumber, totalSteps)} of {totalSteps}
+            <span class="coach-lesson-title"> · {lesson.title}</span>
           </span>
           {status === 'doing' && ladder.rung < demoRung(ladder) && (
             <button
@@ -146,7 +182,7 @@ export function Practice({ lesson, platform, onFinish, onStop, onOpenLesson, now
               <Lightbulb size={22} aria-hidden /> {hintLabel(ladder.rung + 1, highlightRung(ladder))}
             </button>
           )}
-          <button class="button button-quiet" type="button" onClick={onStop}>
+          <button class="button button-stop" type="button" onClick={onStop}>
             <X size={22} aria-hidden /> Stop
           </button>
         </div>

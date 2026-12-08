@@ -6,7 +6,9 @@ Both apps wrap the same web build (`npm run build:native`, which drops the servi
 
 `.github/workflows/android.yml` builds a debug-signed APK on every push to `main` and attaches it as `tapwise.apk` to the GitHub release named after `package.json`'s version (a new release when the version changes). The web app's "Get the app" section links to `releases/latest/download/tapwise.apk`.
 
-A debug-signed APK installs fine by hand, but each CI run signs with a fresh debug key, so a new APK may need the old one uninstalled first. For updates in place and for Google Play, add a release keystore as repository secrets and sign `assembleRelease` with it.
+CI signs it with one stable debug key, kept base64-encoded in the `ANDROID_DEBUG_KEYSTORE_B64` repository secret, and sets `versionCode` to the run number and `versionName` to `package.json`'s version, so each new APK installs over the previous one and keeps the learner's progress. Without the secret (a fork, or after a transfer that drops secrets) each run makes a fresh key and an update needs the old app removed first: make a key with `keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -validity 10000 -dname "CN=Android Debug,O=Android,C=US"` and store `base64 -i debug.keystore` as the secret. For Google Play, add a release keystore and sign `assembleRelease` with it.
+
+The Android Back button is handled by `@capacitor/app`: inside a lesson it acts on the practice phone (like a back swipe); elsewhere it goes to the previous screen, then leaves the app.
 
 Locally (needs Android Studio): `npm run build:native && npx cap sync android && npx cap open android`.
 
@@ -19,3 +21,14 @@ Locally (needs Android Studio): `npm run build:native && npx cap sync android &&
 3. Invite testers in TestFlight. Then set the repository variable `TESTFLIGHT_URL` to the public TestFlight link: the next Pages build shows an "Install the test version (TestFlight)" button on the home page.
 
 Until then, iPhone users add the web app to their home screen from Safari (Share, then "Add to Home Screen"); it works offline like an app.
+
+## Native project notes
+
+`@capacitor/assets` rewrites `public/manifest.webmanifest` unless run with `--pwa false`; the web manifest's icons are `public/icon-*.png` (an e2e test checks they exist). The app id `app.tapwise` cannot change after the first store upload: a new owner should pick their own before publishing to a store.
+
+## Moving the repository to a new owner
+
+- The web address changes: GitHub Pages does not redirect after a transfer. Update the link in `README.md` and the `repository.url` in `package.json` (the home page's source link comes from the `GITHUB_REPOSITORY` CI variable on its own).
+- Set Settings → Pages → Source to "GitHub Actions" if the first deploy fails.
+- Secrets do not move with the repository: add `ANDROID_DEBUG_KEYSTORE_B64` again (see above; a new key means one reinstall for existing Android users), and the `TESTFLIGHT_URL` variable if used.
+

@@ -36,7 +36,7 @@ export function SettingsScreen({ settings, doneCount, onChange, onReset, onBack 
               checked={settings.platform === id}
               onChange={() => onChange({ ...settings, platform: id })}
             />
-            <span>{id === 'ios' ? 'an iPhone' : 'an Android phone'}</span>
+            <span>{PLATFORMS[id].label}</span>
           </label>
         ))}
       </fieldset>

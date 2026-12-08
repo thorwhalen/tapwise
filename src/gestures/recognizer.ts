@@ -26,7 +26,8 @@ export type Direction = 'left' | 'right' | 'up' | 'down';
 export type Edge = 'left' | 'right' | 'bottom' | null;
 
 export type RawGesture =
-  | { kind: 'tap'; at: Point }
+  /** `liftedAt`: when the finger came up (ms), for pairing taps */
+  | { kind: 'tap'; at: Point; liftedAt: number }
   | { kind: 'press'; at: Point; ms: number }
   | { kind: 'swipe'; at: Point; dir: Direction; distance: number; edge: Edge };
 
@@ -83,7 +84,7 @@ export function recognize(
   const farthest = Math.max(...path.map((p) => Math.hypot(p.x - start.x, p.y - start.y)));
   if (farthest < config.tapSlop) {
     const ms = end.t - start.t;
-    return ms >= config.pressMs ? { kind: 'press', at: start, ms } : { kind: 'tap', at: start };
+    return ms >= config.pressMs ? { kind: 'press', at: start, ms } : { kind: 'tap', at: start, liftedAt: end.t };
   }
   const horizontal = Math.abs(dx) >= Math.abs(dy);
   const distance = horizontal ? Math.abs(dx) : Math.abs(dy);
@@ -96,10 +97,14 @@ export function recognize(
 export type Gesture = RawGesture | { kind: 'doubletap'; at: Point };
 
 /**
- * Pair taps into double taps. Feed it each recognized gesture; it calls `emit` with the final
- * gestures. A tap where `wantsDoubleTap(point)` is false is emitted at once (no waiting); a tap
- * where it is true is held for `doubleTapMs`, and becomes a double tap if a second tap lands near
- * it in time, else is emitted as a tap.
+ * Pair taps into double taps. Feed it each recognized gesture with `push`, and tell it when a
+ * finger goes down with `down`; it calls `emit` with the final gestures.
+ *
+ * A tap where `wantsDoubleTap(point)` is false is emitted at once (no waiting). A tap where it is
+ * true is held: if another finger touches down within `doubleTapMs` of its lift, near it, the
+ * pairer waits for that touch to end; a second tap makes a double tap. Otherwise the held tap is
+ * emitted as a tap. Measuring from the lift, not from the first touch, is what lets a slow tapper
+ * (a long first touch) still double tap.
  *
  * Timers are injected so tests can drive time.
  */
@@ -117,17 +122,29 @@ export function createTapPairer(
     clearTimer?: (id: number) => void;
   },
 ) {
-  let pending: { at: Point; timer: number } | null = null;
+  let pending: { tap: Extract<RawGesture, { kind: 'tap' }>; timer: number | null } | null = null;
 
   function flush() {
     if (!pending) return;
-    const { at, timer } = pending;
-    clearTimer(timer);
+    const { tap, timer } = pending;
+    if (timer !== null) clearTimer(timer);
     pending = null;
-    emit({ kind: 'tap', at });
+    emit(tap);
   }
 
+  const near = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y) <= config.doubleTapSlop;
+
   return {
+    /** a finger touched down: keep a held tap waiting while this touch may be its second tap */
+    down(at: Point) {
+      if (!pending) return;
+      if (at.t - pending.tap.liftedAt <= config.doubleTapMs && near(at, pending.tap.at)) {
+        if (pending.timer !== null) clearTimer(pending.timer);
+        pending.timer = null;
+      } else {
+        flush();
+      }
+    },
     push(g: RawGesture) {
       if (g.kind !== 'tap') {
         flush();
@@ -135,11 +152,9 @@ export function createTapPairer(
         return;
       }
       if (pending) {
-        const close =
-          g.at.t - pending.at.t <= config.doubleTapMs &&
-          Math.hypot(g.at.x - pending.at.x, g.at.y - pending.at.y) <= config.doubleTapSlop;
+        const close = g.at.t - pending.tap.liftedAt <= config.doubleTapMs && near(g.at, pending.tap.at);
         if (close) {
-          clearTimer(pending.timer);
+          if (pending.timer !== null) clearTimer(pending.timer);
           pending = null;
           emit({ kind: 'doubletap', at: g.at });
           return;
@@ -150,9 +165,9 @@ export function createTapPairer(
         emit(g);
         return;
       }
-      pending = { at: g.at, timer: setTimer(flush, config.doubleTapMs) };
+      pending = { tap: g, timer: setTimer(flush, config.doubleTapMs) };
     },
-    /** Emit any held tap now (e.g. when the surface goes away). */
+    /** Emit any held tap now (a touch was cancelled, or the surface goes away). */
     flush,
   };
 }

@@ -1,17 +1,8 @@
-/* Warm notes (warm-notes): Warm neutrals, a friendly humanist sans, sparse colour. Calm enough to live in all day.
-   From the design-lead skill's directions.json, reviewed 2026-11-27. Regenerate, do not hand-edit:
-   this app's own deltas go in design-overrides.json (design_kb.py css warm-notes --overrides ...).
-   Modes: :root is light and .dark is dark, the shadcn convention.
-   `--brand` is the direction's accent; shadcn's `--accent` stays the hover surface.
-   Colours are hex: a Tailwind v3 config that wraps variables in hsl() must use them unwrapped.
-   Fonts: self-host with Fontsource in an app. For a local preview only, never in a deployed app
-   (it sends each visitor's address to a third party): https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&family=IBM+Plex+Mono&display=swap
-   Icons: lucide, stroke 1.75.
-   By hand (no variable carries these):
-   - density comfortable: row heights and gaps (see the gallery's specimen)
-   - border weight 2px on surfaces and controls (`border-width: var(--border-width)`)
-   - elevation: `box-shadow: var(--shadow)` on cards and floating surfaces
-   - motion: 200 ms, gentle
+/* Design tokens (see DESIGN.md): the "warm notes" direction (warm neutrals, a friendly humanist sans,
+   sparse colour) with this app's deltas from design-overrides.json applied (darker text, borders and
+   primary for contrast; larger radius). Change a value here and in design-overrides.json together.
+   Modes: :root is light; dark comes from prefers-color-scheme in styles.css (and `.dark` here).
+   Fonts are self-hosted (@fontsource/figtree); icons are lucide.
 */
 :root {
   --radius: 16px;
@@ -28,7 +19,7 @@
   --card-foreground: #1f1d1a;
   --popover: #ffffff;
   --popover-foreground: #1f1d1a;
-  --primary: #0f766e;
+  --primary: #0b5e57;
   --primary-foreground: #ffffff;
   --secondary: #f1efe9;
   --secondary-foreground: #1f1d1a;
@@ -38,24 +29,24 @@
   --accent-foreground: #1f1d1a;
   --destructive: #c4372f;
   --destructive-foreground: #ffffff;
-  --border: #b9b4a8;
-  --input: #b9b4a8;
-  --ring: #0f766e;
+  --border: #8a8478;
+  --input: #8a8478;
+  --ring: #0b5e57;
   --brand: #b45309;
   --brand-foreground: #ffffff;
-  --chart-1: #0f766e;
+  --chart-1: #0b5e57;
   --chart-2: #b45309;
   --chart-3: #4a4740;
   --chart-4: #c4372f;
-  --chart-5: #b9b4a8;
+  --chart-5: #8a8478;
   --sidebar: #ffffff;
   --sidebar-foreground: #1f1d1a;
-  --sidebar-primary: #0f766e;
+  --sidebar-primary: #0b5e57;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #f1efe9;
   --sidebar-accent-foreground: #1f1d1a;
-  --sidebar-border: #b9b4a8;
-  --sidebar-ring: #0f766e;
+  --sidebar-border: #8a8478;
+  --sidebar-ring: #0b5e57;
 }
 .dark {
   --background: #191918;
@@ -74,8 +65,8 @@
   --accent-foreground: #f4f2ec;
   --destructive: #f0736a;
   --destructive-foreground: #111111;
-  --border: #5a5852;
-  --input: #5a5852;
+  --border: #7a776f;
+  --input: #7a776f;
   --ring: #4fb8ad;
   --brand: #f0a14a;
   --brand-foreground: #1a1206;
@@ -83,14 +74,14 @@
   --chart-2: #f0a14a;
   --chart-3: #c9c6be;
   --chart-4: #f0736a;
-  --chart-5: #5a5852;
+  --chart-5: #7a776f;
   --sidebar: #202020;
   --sidebar-foreground: #f4f2ec;
   --sidebar-primary: #4fb8ad;
   --sidebar-primary-foreground: #0d1716;
   --sidebar-accent: #2b2a28;
   --sidebar-accent-foreground: #f4f2ec;
-  --sidebar-border: #5a5852;
+  --sidebar-border: #7a776f;
   --sidebar-ring: #4fb8ad;
 }
 @layer base {

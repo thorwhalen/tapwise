@@ -38,7 +38,7 @@ To add a lesson, add an entry to `src/lessons/catalogue.ts`: a starting place an
 
 ## Apps for phones
 
-The same web app is wrapped as native apps with [Capacitor](https://capacitorjs.com/). GitHub Actions builds the Android app (an APK) on every change to `main` and attaches it to the release of the current version; the iPhone app is checked to build. Publishing to TestFlight or the app stores needs developer accounts: see [docs/native-apps.md](docs/native-apps.md).
+The same web app is wrapped as native apps with [Capacitor](https://capacitorjs.com/). GitHub Actions builds the Android app (an APK) on every change to `main` and attaches it to the release of the current version; the iPhone app is checked to build. Publishing to TestFlight or the app stores needs developer accounts: see [docs/native-apps.md](docs/native-apps.md), which also lists what to change when the repository moves to a new owner.
 
 ## Licence
 

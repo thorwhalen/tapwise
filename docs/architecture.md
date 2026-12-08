@@ -26,4 +26,4 @@ Each seam is a boundary where a later version adds something without changing wh
 
 ## Why the practice phone sits inside a frame
 
-On a real phone the very edges of the screen belong to the phone: a swipe from the left edge goes back in the browser, a swipe up from the bottom goes home. The practice phone is inset from the screen edges, so the learner's swipes start inside it and only ever act on the practice phone.
+On a real phone the very edges of the screen belong to the phone: a swipe from the left edge goes back in the browser, a swipe up from the bottom goes home. The practice phone is inset from the screen edges (32 px at the sides on touch screens, outside Android's back-gesture zone, plus the safe areas around notches and the home bar), so the learner's swipes start inside it and only ever act on the practice phone. The lesson text says "the edge of the practice phone", never the edge of the screen.

@@ -12,7 +12,7 @@ import type { App } from './schema';
 const messages: App = {
   id: 'messages',
   name: 'Messages',
-  glyph: '✉',
+  icon: 'chat',
   colour: '#2e7d32',
   start: 'inbox',
   screens: [
@@ -60,7 +60,7 @@ const messages: App = {
 const photos: App = {
   id: 'photos',
   name: 'Photos',
-  glyph: '✿',
+  icon: 'image',
   colour: '#b45309',
   start: 'albums',
   screens: [
@@ -111,7 +111,7 @@ const NAMES = [
 const contacts: App = {
   id: 'contacts',
   name: 'Contacts',
-  glyph: '☺',
+  icon: 'person',
   colour: '#5b5fc7',
   start: 'all',
   screens: [
@@ -131,7 +131,7 @@ const contacts: App = {
 const music: App = {
   id: 'music',
   name: 'Music',
-  glyph: '♪',
+  icon: 'music',
   colour: '#c2185b',
   start: 'listen',
   tabBar: {
@@ -161,7 +161,7 @@ const music: App = {
 const news: App = {
   id: 'news',
   name: 'News',
-  glyph: 'N',
+  icon: 'newspaper',
   colour: '#37474f',
   start: 'top',
   topTabs: {
@@ -200,7 +200,7 @@ const news: App = {
 const mail: App = {
   id: 'mail',
   name: 'Mail',
-  glyph: '@',
+  icon: 'mail',
   colour: '#1565c0',
   start: 'mail-inbox',
   drawer: [
@@ -238,7 +238,7 @@ const mail: App = {
 const recipes: App = {
   id: 'recipes',
   name: 'Recipes',
-  glyph: '♨',
+  icon: 'chef',
   colour: '#6d4c41',
   start: 'soups',
   tabBar: {

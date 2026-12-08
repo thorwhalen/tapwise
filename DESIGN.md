@@ -1,6 +1,6 @@
 # tapwise: design brief
 
-*Written 2026-12-08 with a design-lead process. This file is the app's design contract: the builder follows it, the design review holds the built screens against it, and a change of look is a change here first.*
+*Written 2026-12-08. This file is the app's design contract: the builder follows it, the design review holds the built screens against it, and a change of look is a change here first.*
 
 ## 1. What it is, and for whom
 
@@ -17,10 +17,10 @@
 - **Default mode:** light; dark ships too (`prefers-color-scheme`).
 
 ```yaml
-# tokens as chosen (a record). theme.css is generated from the direction plus design-overrides.json
+# tokens as chosen (a record): src/theme.css holds them, design-overrides.json records this app's deltas from the base direction
 direction: warm-notes
 fonts: {heading: "Figtree", body: "Figtree", heading_weight: 800}   # self-hosted (no third-party font request)
-colour: {background: "#fbfaf7", foreground: "#1f1d1a", primary: "#0f766e", accent: "#b45309"}
+colour: {background: "#fbfaf7", foreground: "#1f1d1a", primary: "#0b5e57", accent: "#b45309", border: "#8a8478"}
 shape: {radius: "16px", border: "2px", shadow: "0 1px 2px rgb(60 50 30 / .06)"}
 density: roomy (body 20 px, line height 1.5, targets >= 56 px, gaps >= 12 px)
 motion: "200 ms, gentle; reduced-motion: no movement, the demo finger fades between positions"
@@ -31,11 +31,11 @@ icons: {set: "lucide (inlined SVG paths)", stroke: 2}
 
 - **Archetype:** Stage (`stage`) for the practice screen; a simple list (flow) for the home screen.
 - **Screens:**
-  - **Home** (`#/`): app name, one-sentence promise, a big "Continue practising" button, the list of lessons with a check mark per completed lesson, then "Get the app", then a small footer link to Settings.
+  - **Home** (`#/`): app name with a "Text size" button beside it (the setting this audience needs first), one-sentence promise, a big "Continue practising" button, the list of lessons with a check mark per completed lesson (two columns from 840 px), then "Get the app".
   - **Practice** (`#/lesson/<id>`): one instruction bar on top (the task in one short sentence, the step count, a "Hint" button and a "Stop" button), then the practice phone filling the rest of the screen. Hints appear in the instruction bar, never over the practice phone (except the highlight ring and the demonstration finger, which point at it).
   - **Settings** (`#/settings`): phone style (iPhone / Android), text size (large / larger / largest), reset progress.
-- **Chrome budget on a phone:** the instruction bar is the one row of chrome; the practice phone starts by 25 % of the screen height.
-- **The practice phone sits inset from the real screen's edges** (at least 12 px on every side) so the learner's swipes start inside it and never trigger the real phone's own back or home gestures.
+- **Chrome budget on a phone:** the instruction bar is the one row of chrome; it keeps a fixed height (the task and one help line) so the practice phone never moves when help appears; the practice phone starts by about 30 % of the screen height.
+- **The practice phone sits inset from the real screen's edges** (32 px at the sides on touch screens, plus the safe areas) so the learner's swipes start inside it and never trigger the real phone's own back or home gestures.
 - **Breakpoints:** single column under 840 px; from 840 px the instruction panel moves to the left of the practice phone (a portrait phone frame, max 430 px wide), so a wide window uses its width; prose capped at 65 characters.
 
 ## 4. Actions and icons
@@ -47,7 +47,7 @@ icons: {set: "lucide (inlined SVG paths)", stroke: 2}
 | Stop the lesson | 1 | icon + label | `x` | Stop |
 | Show me (demonstration) | 1, after hints | label | — | Show me how |
 | Next exercise | 1, after success | label | — | Next |
-| Settings | 2 | icon + label, in the home footer | `settings` | Settings |
+| Text size and phone style (Settings) | 1 | icon + label, top right of Home | `settings` | Text size |
 | Reset progress | 3 | label, in Settings, with a count confirm | — | Reset progress |
 
 Labels on every app control: this audience must not be asked to decode icons outside the practice phone. Icons inside the practice phone are the very conventions being taught (☰, ⋯, ⋮, tab icons), and each has an accessible name.
@@ -78,7 +78,7 @@ Labels on every app control: this audience must not be asked to decode icons out
 
 ## 9. Acceptance checks
 
-- [ ] Practice phone starts in the top 25 % of a 390 by 844 screen; no horizontal overflow.
+- [ ] Practice phone starts by about 30 % of a 390 by 844 screen and does not move when help appears; no horizontal overflow.
 - [ ] Every control outside the practice phone has a text label and is at least 56 px high.
 - [ ] Body text 20 px or larger; text contrast at least 7:1 in light mode.
 - [ ] At 1440 px the instruction panel sits beside the phone.
@@ -91,3 +91,5 @@ Labels on every app control: this audience must not be asked to decode icons out
 | 2026-12-08 | Direction `warm-notes`, layout `stage` | calm and adult for older learners; the practice phone is the stage |
 | 2026-12-08 | Preact, hand-written gestures and service worker | small runtime for old phones; no gesture library covers edge zones and tunable tolerances |
 | 2026-12-08 | Practice phone inset from the real screen edge | real edge gestures (browser back, home) must not fire while practising |
+| 2026-12-08 | Text inside the practice phone scales with the text size | the learner must read what they aim at; real phones scale too |
+| 2026-12-08 | Primary #0b5e57, borders #8a8478 (after design review) | 7:1 text on teal, 3:1 for button outlines |

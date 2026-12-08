@@ -3,8 +3,9 @@
  *
  * The simulated apps and the lessons are written once; a profile decides how they look (the back
  * button, the "more" dots) and which gestures do what (which edge swipe goes back, what Back does
- * on an app's first screen). Adding a profile (an Android phone with three buttons at the bottom,
- * a tablet) is adding an entry here, not changing the apps or the lessons.
+ * on an app's first screen). A new profile of an existing family (an Android phone with three
+ * buttons at the bottom) reuses that family's lesson wording; how the system's own navigation is
+ * drawn and done (the home bar, the edge swipes) is still shared code in `sim/` for now.
  */
 import type { Edge, RawGesture } from '../gestures/recognizer';
 
@@ -21,10 +22,16 @@ export type MoveGesture =
   | 'edge-back'
   | 'home-swipe';
 
+/** Lesson texts can differ per family; every profile belongs to one. */
+export type PlatformFamily = 'ios' | 'android';
+
 export interface PlatformProfile {
   id: PlatformId;
+  family: PlatformFamily;
   /** how the learner calls their phone */
   name: string;
+  /** the choice in Settings */
+  label: string;
   /** the glyph on the "more" button */
   moreGlyph: string;
   /** the label of the visible back button, given the title of the screen it returns to */
@@ -71,7 +78,9 @@ const androidBackSwipes = [
 export const PLATFORMS: Readonly<Record<PlatformId, PlatformProfile>> = Object.freeze({
   ios: {
     id: 'ios',
+    family: 'ios',
     name: 'iPhone',
+    label: 'an iPhone',
     moreGlyph: '⋯',
     backLabel: (previous) => `‹ ${previous}`,
     backName: 'Back',
@@ -79,14 +88,16 @@ export const PLATFORMS: Readonly<Record<PlatformId, PlatformProfile>> = Object.f
     backAtRootGoesHome: false,
     interpret: interpreter(iosBackSwipes),
     words: {
-      backSwipe: 'put your finger on the very left edge of the screen and slide it to the right',
+      backSwipe: 'put your finger on the very left edge of the practice phone and slide it to the right',
       homeSwipe: 'put your finger on the bar at the bottom and slide it up',
       homeBar: 'the bar at the bottom',
     },
   },
   android: {
     id: 'android',
+    family: 'android',
     name: 'Android phone',
+    label: 'an Android phone',
     moreGlyph: '⋮',
     backLabel: () => '←',
     backName: 'Back',
@@ -94,12 +105,16 @@ export const PLATFORMS: Readonly<Record<PlatformId, PlatformProfile>> = Object.f
     backAtRootGoesHome: true,
     interpret: interpreter(androidBackSwipes),
     words: {
-      backSwipe: 'put your finger on the very left or right edge of the screen and slide it towards the middle',
+      backSwipe: 'put your finger on the very left or right edge of the practice phone and slide it towards the middle',
       homeSwipe: 'put your finger on the line at the bottom and slide it up',
       homeBar: 'the line at the bottom',
     },
   },
 });
+
+export function isPlatformId(x: unknown): x is PlatformId {
+  return typeof x === 'string' && Object.prototype.hasOwnProperty.call(PLATFORMS, x);
+}
 
 /** The profile that matches the device in hand, from its user agent. */
 export function detectPlatform(userAgent: string): PlatformId {

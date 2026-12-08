@@ -33,6 +33,10 @@ export const IconSchema = z.enum([
   'leaf',
   'cake',
   'soup',
+  'chat',
+  'image',
+  'newspaper',
+  'chef',
 ]);
 
 export const LinkSchema = z.object({
@@ -80,8 +84,8 @@ export const ScreenSchema = z.object({
 export const AppSchema = z.object({
   id,
   name: z.string(),
-  /** a single letter or short glyph shown on the home-screen icon */
-  glyph: z.string().max(2),
+  /** the picture on the home-screen icon */
+  icon: IconSchema,
   /** the icon's background colour */
   colour: z.string(),
   /** the screen the app opens on */

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { LESSONS } from '../src/lessons/catalogue';
-import { edgeBack, perform, phone, tapKey, touchDrag } from './gestures';
+import { edgeBack, perform, phone, tapKey, touchDrag, touchHold } from './gestures';
 
 /** Keep the tests' storage to this app's own keys. */
 test.afterEach(async ({ page }) => {
@@ -130,12 +130,56 @@ test('Stop returns home, and Back from a lesson does not leave the app', async (
   await expect(page.getByRole('heading', { name: 'tapwise' })).toBeVisible();
 });
 
-test('larger text applies everywhere', async ({ page }) => {
-  await page.goto('./#/settings');
+test('larger text applies everywhere, the practice phone included', async ({ page }) => {
+  const labelSize = async () => {
+    await openLesson(page, 'tap');
+    const px = await phone(page).locator('.sim-app-label').first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    await page.getByRole('button', { name: 'Stop' }).click();
+    return px;
+  };
+  const before = await labelSize();
+  await page.getByRole('button', { name: 'Text size' }).click();
   await page.getByText('Largest').click();
   await expect(page.locator('html')).toHaveAttribute('data-text-size', 'largest');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-text-size', 'largest');
+  expect(await labelSize()).toBeGreaterThan(before * 1.2);
+});
+
+test('a slow double tap still counts as a double tap', async ({ page }) => {
+  await openLesson(page, 'double-tap');
+  const finger = page.getByTestId('demo-finger');
+  for (let asks = 0; asks < 6 && !(await finger.isVisible()); asks++) await page.getByTestId('hint').click();
+  // get to the first double tap by following the demonstrations
+  for (let moves = 0; moves < 10 && (await finger.getAttribute('data-demo-gesture')) !== 'doubletap'; moves++) {
+    await perform(page, (await finger.getAttribute('data-demo-gesture'))!, (await finger.getAttribute('data-demo-key'))!);
+    await page.getByTestId('praise').waitFor({ state: 'hidden' });
+    for (let asks = 0; asks < 6 && !(await finger.isVisible()); asks++) await page.getByTestId('hint').click();
+  }
+  const key = (await finger.getAttribute('data-demo-key'))!;
+  await touchHold(page, key, 300);
+  await page.waitForTimeout(250);
+  await touchHold(page, key, 300);
+  await expect(page.getByTestId('praise')).toBeVisible();
+});
+
+test('a long touch is explained, not called a wrong place', async ({ page }) => {
+  await openLesson(page, 'tap');
+  await touchHold(page, 'app:messages', 1000);
+  await expect(page.getByText(/That was a long touch/)).toBeVisible();
+});
+
+test('every icon in the web manifest is there', async ({ page, request }) => {
+  await page.goto('./');
+  const href = await page.locator('link[rel="manifest"]').getAttribute('href');
+  const manifestUrl = new URL(href!, page.url()).href;
+  const manifest = await (await request.get(manifestUrl)).json();
+  expect(manifest.icons.length).toBeGreaterThanOrEqual(3);
+  for (const icon of manifest.icons) {
+    const res = await request.get(new URL(icon.src, manifestUrl).href);
+    expect(res.status(), icon.src).toBe(200);
+    expect(res.headers()['content-type']).toContain(icon.type);
+  }
 });
 
 test('opens with no connection after one visit', async ({ page, context }) => {
@@ -157,6 +201,8 @@ test('breaks no content-security rule', async ({ page }) => {
     if (/Content Security Policy|Refused to/i.test(m.text())) violations.push(m.text());
   });
   await openLesson(page, 'double-tap');
-  await page.getByTestId('hint').click();
-  await expect(violations).toEqual([]);
+  for (let asks = 0; asks < 4; asks++) await page.getByTestId('hint').click(); // words, ring, finger
+  await expect(page.getByTestId('demo-finger')).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(violations).toEqual([]);
 });
