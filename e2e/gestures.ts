@@ -1,9 +1,16 @@
 // Perform gestures on the practice phone the way a person would: press, move, lift.
 // Mouse pointers by default (every browser), and real touch points through Chromium's DevTools
 // protocol for the tests that must prove touch works (WebKit cannot synthesise a touch drag).
-import type { Locator, Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 export const phone = (page: Page) => page.getByTestId('practice-phone');
+
+/** Open a lesson from Home and wait for the practice phone. */
+export async function openLesson(page: Page, id: string) {
+  await page.goto('./');
+  await page.getByTestId(`lesson-${id}`).click();
+  await expect(phone(page)).toBeVisible();
+}
 
 async function box(l: Locator) {
   const b = await l.boundingBox();

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { LESSONS } from '../src/lessons/builtin';
-import { drag, edgeBack, perform, phone, tapKey, touchDrag, touchHold } from './gestures';
+import { drag, edgeBack, openLesson, perform, phone, tapKey, touchDrag, touchHold } from './gestures';
 
 /** Keep the tests' storage to this app's own keys. */
 test.afterEach(async ({ page }) => {
@@ -9,11 +9,6 @@ test.afterEach(async ({ page }) => {
   });
 });
 
-async function openLesson(page: Page, id: string) {
-  await page.goto('./');
-  await page.getByTestId(`lesson-${id}`).click();
-  await expect(phone(page)).toBeVisible();
-}
 
 /**
  * Finish a lesson by asking for help until the finger demonstrates the next move, then doing it.

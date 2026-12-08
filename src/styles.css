@@ -110,6 +110,7 @@ p { margin: 0.4em 0; }
 .steps { padding-left: 1.4em; margin: 0.3em 0 0.6em; }
 .steps li { margin: 0.25em 0; }
 .home-footer { margin-top: 40px; border-top: var(--border-width) solid var(--border); padding-top: 12px; }
+.home-footer a { display: inline-flex; align-items: center; min-height: var(--target); min-width: var(--target); }
 
 /* ---------- settings ---------- */
 .choice { border: 0; padding: 0; margin: 1.2em 0; }

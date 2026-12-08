@@ -162,7 +162,10 @@ export function SimPhone({ phone, platform, state, onMove, onMiss, onTouch, expe
       data-testid="practice-phone"
       data-app={state.app ?? 'home'}
       data-screen={state.stack[state.stack.length - 1] ?? 'home'}
+      role="group"
+      aria-roledescription="practice phone"
       aria-label="Practice phone"
+      aria-describedby="coach-task"
       style={{ '--edge': `${DEFAULT_GESTURE_CONFIG.edge}px`, '--bottom-edge': `${DEFAULT_GESTURE_CONFIG.bottomEdge}px` }}
     >
       <StatusBar />
@@ -193,7 +196,7 @@ function HomeScreen({ apps }: { apps: readonly App[] }) {
   return (
     <div class="sim-home">
       {apps.map((a) => (
-        <div class="sim-app-icon" data-key={`app:${a.id}`} key={a.id}>
+        <div class="sim-app-icon" data-key={`app:${a.id}`} key={a.id} role="button">
           <AppIcon app={a} />
           <span class="sim-app-label">{a.name}</span>
         </div>
@@ -208,10 +211,10 @@ function SystemNavArea({ platform }: { platform: PlatformProfile }) {
     case 'buttons':
       return (
         <div class="sim-navbar">
-          <span class="sim-nav-button" data-key={SYSTEM_KEYS.backButton} role="img" aria-label="Back">
+          <span class="sim-nav-button" data-key={SYSTEM_KEYS.backButton} role="button" aria-label="Back">
             <span class="sim-nav-back" />
           </span>
-          <span class="sim-nav-button" data-key={SYSTEM_KEYS.homeButton} role="img" aria-label="Home">
+          <span class="sim-nav-button" data-key={SYSTEM_KEYS.homeButton} role="button" aria-label="Home">
             <span class="sim-nav-home" />
           </span>
           <span class="sim-nav-button" role="img" aria-label="Recent apps">
@@ -222,9 +225,9 @@ function SystemNavArea({ platform }: { platform: PlatformProfile }) {
     case 'gestures':
       return (
         <>
-          <div class="sim-zone sim-edge-left" data-zone={SYSTEM_KEYS.edge} />
-          <div class="sim-zone sim-edge-right" data-zone={SYSTEM_KEYS.edge} />
-          <div class="sim-homebar" data-zone={SYSTEM_KEYS.homeBar}>
+          <div class="sim-zone sim-edge-left" data-zone={SYSTEM_KEYS.edge} aria-hidden="true" />
+          <div class="sim-zone sim-edge-right" data-zone={SYSTEM_KEYS.edge} aria-hidden="true" />
+          <div class="sim-homebar" data-zone={SYSTEM_KEYS.homeBar} role="button" aria-label="Home bar: slide up to go home">
             <span class="sim-homebar-line" />
           </div>
         </>
@@ -252,7 +255,7 @@ function AppView({ phone, platform, state }: { phone: Phone; platform: PlatformP
   const tabButton = (t: (typeof tabs)[number]) => {
     const Glyph = t.icon ? ICONS[t.icon] : null;
     return (
-      <div class="sim-tab" data-key={`tab:${t.screen}`} key={t.screen} aria-current={t.screen === activeTab ? 'page' : undefined}>
+      <div class="sim-tab" data-key={`tab:${t.screen}`} key={t.screen} role="button" aria-current={t.screen === activeTab ? 'page' : undefined}>
         {Glyph && <Glyph size={22} aria-hidden />}
         <span>{t.label}</span>
       </div>
@@ -264,12 +267,12 @@ function AppView({ phone, platform, state }: { phone: Phone; platform: PlatformP
       <header class="sim-header">
         <div class="sim-header-side">
           {previous && screen.back !== 'hidden' && (
-            <div class="sim-back" data-key="back" aria-label={platform.backName}>
+            <div class="sim-back" data-key="back" role="button" aria-label={platform.backName}>
               {platform.backLabel(previous.title)}
             </div>
           )}
           {screen.menu && (
-            <div class="sim-icon-button" data-key="menu" aria-label="Menu">
+            <div class="sim-icon-button" data-key="menu" role="button" aria-label="Menu">
               <Menu size={26} aria-hidden />
             </div>
           )}
@@ -277,7 +280,7 @@ function AppView({ phone, platform, state }: { phone: Phone; platform: PlatformP
         <div class="sim-title">{screen.title}</div>
         <div class="sim-header-side sim-header-end">
           {(screen.more?.length ?? 0) > 0 && (
-            <div class="sim-icon-button sim-more" data-key="more" aria-label="More">
+            <div class="sim-icon-button sim-more" data-key="more" role="button" aria-label="More">
               {platform.moreGlyph}
             </div>
           )}
@@ -286,7 +289,7 @@ function AppView({ phone, platform, state }: { phone: Phone; platform: PlatformP
       {screen.topTabs && (
         <div class="sim-toptabs">
           {(app.topTabs?.[screen.topTabs] ?? []).map((t) => (
-            <div class="sim-toptab" data-key={`toptab:${t.screen}`} key={t.screen} aria-current={t.screen === screen.id ? 'page' : undefined}>
+            <div class="sim-toptab" data-key={`toptab:${t.screen}`} key={t.screen} role="button" aria-current={t.screen === screen.id ? 'page' : undefined}>
               {t.label}
             </div>
           ))}
@@ -301,7 +304,7 @@ function AppView({ phone, platform, state }: { phone: Phone; platform: PlatformP
         </div>
       </div>
       {!side && tabs.length > 0 && <nav class="sim-tabbar">{tabs.map(tabButton)}</nav>}
-      {state.overlay && <div class="sim-scrim" data-key="scrim" />}
+      {state.overlay && <div class="sim-scrim" data-key="scrim" role="button" aria-label="Close the menu" />}
       {state.overlay === 'drawer' && <Drawer app={app} current={screen} />}
       {state.overlay === 'more' && (
         <div class="sim-more-menu" role="menu">
@@ -323,7 +326,7 @@ function Drawer({ app, current }: { app: App; current: Screen }) {
       {(app.drawer ?? []).map((l) => {
         const Glyph = l.icon ? ICONS[l.icon] : null;
         return (
-          <div class="sim-drawer-item" data-key={`drawer:${l.screen}`} key={l.screen} aria-current={l.screen === current.id ? 'page' : undefined}>
+          <div class="sim-drawer-item" data-key={`drawer:${l.screen}`} key={l.screen} role="button" aria-current={l.screen === current.id ? 'page' : undefined}>
             {Glyph && <Glyph size={22} aria-hidden />}
             <span>{l.label}</span>
           </div>
@@ -341,7 +344,7 @@ function BlockView({ block, state }: { block: Block; state: SimState }) {
       return <h3 class="sim-heading">{block.text}</h3>;
     case 'row':
       return (
-        <div class="sim-row" data-key={`row:${block.to}`}>
+        <div class="sim-row" data-key={`row:${block.to}`} role="button">
           <div class="sim-row-text">
             <span class="sim-row-label">{block.label}</span>
             {block.sub && <span class="sim-row-sub">{block.sub}</span>}
@@ -352,12 +355,12 @@ function BlockView({ block, state }: { block: Block; state: SimState }) {
     case 'photos': {
       const index = state.photo[block.id] ?? 0;
       return (
-        <div class="sim-photos" data-key={`photos:${block.id}`}>
+        <div class="sim-photos" data-key={`photos:${block.id}`} role="group" aria-roledescription="photos" aria-label={`Photo ${index + 1} of ${block.photos.length}`}>
           <div class="sim-photos-track" style={{ transform: `translateX(${-index * 100}%)` }}>
             {block.photos.map((p) => (
-              <div class="sim-photo" key={p.id} style={{ background: p.paint }} aria-label={p.label}>
+              <div class="sim-photo" key={p.id} style={{ background: p.paint }} role="img" aria-label={p.label} aria-hidden={block.photos.indexOf(p) !== index}>
                 {state.liked.includes(p.id) && (
-                  <span class="sim-liked" aria-label="Liked">
+                  <span class="sim-liked" role="img" aria-label="Liked">
                     <Heart size={56} aria-hidden />
                   </span>
                 )}

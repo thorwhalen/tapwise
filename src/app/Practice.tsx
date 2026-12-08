@@ -287,7 +287,7 @@ export function Practice({
         ) : (
           <div class="coach-body">
             <div class="coach-live">
-              <p id="coach-task" class="coach-task" data-testid="task" tabIndex={-1}>
+              <p id="coach-task" class="coach-task" data-testid="task" tabIndex={-1} aria-live="polite">
                 {say(current.say, platform)}
               </p>
               <div class="coach-tools">
