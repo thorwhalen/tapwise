@@ -1,0 +1,56 @@
+# Build the Android app (an APK) and, from main, attach it to the release of the current version.
+#
+# A new release is made when package.json's version has no release yet; later builds of the same
+# version replace its APK. The home page links to the latest release's `tapwise.apk`.
+# The APK is debug-signed: fine for installing by hand, not for an app store.
+name: Android
+
+on:
+  pull_request:
+    paths: ['android/**', 'capacitor.config.ts', 'package.json', '.github/workflows/android.yml']
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm run build:native
+      - run: npx cap sync android
+      - run: ./gradlew assembleDebug --no-daemon
+        working-directory: android
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk tapwise.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tapwise-apk
+          path: tapwise.apk
+          retention-days: 14
+      - name: Release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="v$(node -p "require('./package.json').version")"
+          if gh release view "$version" >/dev/null 2>&1; then
+            gh release upload "$version" tapwise.apk --clobber
+          else
+            gh release create "$version" tapwise.apk --title "tapwise $version" \
+              --notes "Android app: download tapwise.apk on the phone and open it. The phone may ask to allow installing apps from the browser. The web app is linked from the repository page."
+          fi

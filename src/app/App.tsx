@@ -1,0 +1,77 @@
+/**
+ * The app: holds the settings and the finished lessons, and shows the place the URL names.
+ */
+import { useEffect, useMemo, useState } from 'preact/hooks';
+import { LESSONS, lessonById } from '../lessons/catalogue';
+import { PLATFORMS } from '../platform/profiles';
+import type { KeyValueStore } from '../store/kv';
+import { loadDone, loadSettings, markDone, resetDone, saveSettings, type Settings } from '../store/settings';
+import { Home } from './Home';
+import { Practice } from './Practice';
+import { leaveTo, navigate, useRoute } from './route';
+import { SettingsScreen } from './SettingsScreen';
+
+export interface AppProps {
+  store: KeyValueStore;
+  userAgent: string;
+  installed: boolean;
+}
+
+const TITLE = 'tapwise';
+
+export function App({ store, userAgent, installed }: AppProps) {
+  const route = useRoute();
+  const [settings, setSettings] = useState<Settings>(() => loadSettings(store, userAgent));
+  const [done, setDone] = useState<string[]>(() => loadDone(store));
+  const platform = PLATFORMS[settings.platform];
+
+  useEffect(() => {
+    document.documentElement.dataset.textSize = settings.textSize;
+  }, [settings.textSize]);
+
+  const lesson = useMemo(() => (route.name === 'lesson' ? lessonById(route.id) : undefined), [route]);
+
+  useEffect(() => {
+    if (route.name === 'lesson' && !lesson) navigate({ name: 'home' }, { replace: true });
+    document.title = lesson ? `${lesson.title} · ${TITLE}` : route.name === 'settings' ? `Settings · ${TITLE}` : TITLE;
+  }, [route, lesson]);
+
+  if (route.name === 'lesson' && lesson) {
+    return (
+      <Practice
+        key={lesson.id}
+        lesson={lesson}
+        platform={platform}
+        onFinish={(id) => setDone(markDone(store, id))}
+        onStop={() => leaveTo({ name: 'home' })}
+        onOpenLesson={(id) => navigate({ name: 'lesson', id }, { replace: true })}
+      />
+    );
+  }
+  if (route.name === 'settings') {
+    return (
+      <SettingsScreen
+        settings={settings}
+        doneCount={done.length}
+        onChange={(s) => {
+          setSettings(s);
+          saveSettings(store, s);
+        }}
+        onReset={() => {
+          resetDone(store);
+          setDone([]);
+        }}
+        onBack={() => leaveTo({ name: 'home' })}
+      />
+    );
+  }
+  return (
+    <Home
+      lessons={LESSONS}
+      done={done}
+      installed={installed}
+      onOpenLesson={(id) => navigate({ name: 'lesson', id })}
+      onOpenSettings={() => navigate({ name: 'settings' })}
+    />
+  );
+}

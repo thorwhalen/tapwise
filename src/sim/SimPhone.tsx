@@ -1,0 +1,416 @@
+/**
+ * The practice phone: draws a `SimState` and turns the learner's gestures into moves.
+ *
+ * It holds no navigation state of its own: the parent owns the state and gets `onMove` for a
+ * gesture that does something and `onMiss` for one that does nothing. What each gesture does is
+ * looked up in `movesFrom` (the single source of truth); this component only finds which element
+ * a gesture started on (`data-key`).
+ *
+ * Help is drawn on top: a ring around the place to touch (`highlight`), a finger that shows the move
+ * (`demo`), and a ripple wherever a finger lands, so every touch gets an answer at once.
+ */
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import {
+  Bookmark, Cake, ChevronRight, CircleHelp, Clock, Heart, House, Leaf, Library, Mail, Menu, Music, Search,
+  Send, Settings, Soup, Star, User, type LucideIcon,
+} from 'lucide-preact';
+import { attachGestures } from '../gestures/attach';
+import { DEFAULT_GESTURE_CONFIG, type Gesture } from '../gestures/recognizer';
+import type { PlatformProfile } from '../platform/profiles';
+import type { App, Block, Icon, Screen } from './schema';
+import { currentScreen, movesFrom, type Move, type Phone, type SimState } from './state';
+
+const ICONS: Record<Icon, LucideIcon> = {
+  home: House, search: Search, library: Library, browse: Star, star: Star, heart: Heart, settings: Settings,
+  person: User, mail: Mail, send: Send, help: CircleHelp, bookmark: Bookmark, clock: Clock, music: Music,
+  leaf: Leaf, cake: Cake, soup: Soup,
+};
+
+/** What the demonstration finger acts out; `scroll-up`/`scroll-down` when the target is off screen. */
+export type DemoGesture = Move['gesture'] | 'scroll-up' | 'scroll-down';
+
+export interface SimPhoneProps {
+  phone: Phone;
+  platform: PlatformProfile;
+  state: SimState;
+  onMove: (move: Move) => void;
+  onMiss: () => void;
+  /** the move whose target gets a ring */
+  highlight?: Move | null;
+  /** the move the finger demonstrates */
+  demo?: Move | null;
+  /** ignore gestures (between steps) */
+  paused?: boolean;
+}
+
+interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export function SimPhone({ phone, platform, state, onMove, onMiss, highlight, demo, paused }: SimPhoneProps) {
+  const root = useRef<HTMLDivElement>(null);
+  const live = useRef({ state, platform, onMove, onMiss, paused });
+  live.current = { state, platform, onMove, onMiss, paused };
+  const [ripples, setRipples] = useState<Array<{ id: number; x: number; y: number }>>([]);
+
+  useEffect(() => {
+    const el = root.current!;
+    let rippleId = 0;
+
+    /** keys under a viewport point, innermost first, skipping the invisible edge zones */
+    function keysAt(client: { x: number; y: number }): string[] {
+      const hit = document
+        .elementsFromPoint(client.x, client.y)
+        .find((e) => el.contains(e) && !(e as HTMLElement).dataset.zone && !e.closest('[data-overlay]'));
+      const keys: string[] = [];
+      for (let k = hit?.closest<HTMLElement>('[data-key]'); k && el.contains(k); k = k.parentElement?.closest<HTMLElement>('[data-key]')) {
+        keys.push(k.dataset.key!);
+      }
+      return keys;
+    }
+
+    function scrollerAt(client: { x: number; y: number }): HTMLElement | null {
+      const hit = document.elementsFromPoint(client.x, client.y).find((e) => el.contains(e) && e.closest('[data-scroll]'));
+      return hit?.closest<HTMLElement>('[data-scroll]') ?? null;
+    }
+
+    function onGesture(g: Gesture, client: { x: number; y: number }) {
+      const { state, platform, onMove, onMiss, paused } = live.current;
+      if (paused) return;
+      const gesture = platform.interpret(g);
+      if (!gesture) return onMiss();
+      const moves = movesFrom(state, phone, platform);
+      if (gesture === 'edge-back' || gesture === 'home-swipe') {
+        const m = moves.find((m) => m.gesture === gesture);
+        return m ? onMove(m) : onMiss();
+      }
+      for (const key of keysAt(client)) {
+        const m = moves.find((m) => m.gesture === gesture && m.key === key);
+        if (m) return onMove(m);
+      }
+      if ((gesture === 'swipe-up' || gesture === 'swipe-down') && g.kind === 'swipe') {
+        // a drag on a list scrolls it (a mouse cannot scroll natively by dragging); not a miss
+        const scroller = scrollerAt(client);
+        if (scroller) {
+          scroller.scrollBy({ top: gesture === 'swipe-up' ? g.distance : -g.distance, behavior: 'smooth' });
+          return;
+        }
+      }
+      onMiss();
+    }
+
+    return attachGestures(el, {
+      onGesture,
+      onDown: (at) => {
+        const id = ++rippleId;
+        setRipples((r) => [...r, { id, ...at }]);
+        setTimeout(() => setRipples((r) => r.filter((x) => x.id !== id)), 600);
+      },
+      wantsDoubleTap: (client) => {
+        const { state, platform } = live.current;
+        const keys = keysAt(client);
+        return movesFrom(state, phone, platform).some((m) => m.gesture === 'doubletap' && keys.includes(m.key));
+      },
+    });
+  }, [phone]);
+
+  return (
+    <div
+      ref={root}
+      class={`sim sim-${platform.id}`}
+      data-testid="practice-phone"
+      data-app={state.app ?? 'home'}
+      data-screen={state.stack[state.stack.length - 1] ?? 'home'}
+      aria-label="Practice phone"
+    >
+      <StatusBar />
+      <div class="sim-screen">
+        {state.app ? <AppView phone={phone} platform={platform} state={state} /> : <HomeScreen apps={phone.apps} />}
+      </div>
+      <div class="sim-zone sim-edge-left" data-zone="@edge" />
+      <div class="sim-zone sim-edge-right" data-zone="@edge" />
+      <div class="sim-homebar" data-zone="@home" style={{ height: `${DEFAULT_GESTURE_CONFIG.bottomEdge}px` }}>
+        <span class="sim-homebar-line" />
+      </div>
+      <div class="sim-overlay" data-overlay aria-hidden="true">
+        {ripples.map((r) => (
+          <span key={r.id} class="sim-ripple" style={{ left: `${r.x}px`, top: `${r.y}px` }} />
+        ))}
+        <Guide root={root} highlight={highlight ?? null} demo={demo ?? null} state={state} platform={platform} />
+      </div>
+    </div>
+  );
+}
+
+function StatusBar() {
+  return (
+    <div class="sim-status" aria-hidden="true">
+      <span>10:08</span>
+      <span class="sim-status-right">▂▄▆ ▮</span>
+    </div>
+  );
+}
+
+function HomeScreen({ apps }: { apps: readonly App[] }) {
+  return (
+    <div class="sim-home">
+      {apps.map((a) => (
+        <div class="sim-app-icon" data-key={`app:${a.id}`} key={a.id}>
+          <span class="sim-app-glyph" style={{ background: a.colour }} aria-hidden="true">
+            {a.glyph}
+          </span>
+          <span class="sim-app-label">{a.name}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function AppView({ phone, platform, state }: { phone: Phone; platform: PlatformProfile; state: SimState }) {
+  const app = phone.app(state.app!);
+  const screen = currentScreen(state, phone)!;
+  const previous = state.stack.length > 1 ? phone.screen(app.id, state.stack[state.stack.length - 2]) : null;
+  const tabs = app.tabBar?.tabs ?? [];
+  const side = app.tabBar?.position === 'side';
+  const activeTab = tabs.find((t) => t.screen === state.stack[0])?.screen;
+
+  const tabButton = (t: (typeof tabs)[number]) => {
+    const Glyph = t.icon ? ICONS[t.icon] : null;
+    return (
+      <div class="sim-tab" data-key={`tab:${t.screen}`} key={t.screen} aria-current={t.screen === activeTab ? 'page' : undefined}>
+        {Glyph && <Glyph size={22} aria-hidden />}
+        <span>{t.label}</span>
+      </div>
+    );
+  };
+
+  return (
+    <div class="sim-app">
+      <header class="sim-header">
+        <div class="sim-header-side">
+          {previous && screen.back !== 'hidden' && (
+            <div class="sim-back" data-key="back" aria-label={platform.backName}>
+              {platform.backLabel(previous.title)}
+            </div>
+          )}
+          {screen.menu && (
+            <div class="sim-icon-button" data-key="menu" aria-label="Menu">
+              <Menu size={26} aria-hidden />
+            </div>
+          )}
+        </div>
+        <div class="sim-title">{screen.title}</div>
+        <div class="sim-header-side sim-header-end">
+          {(screen.more?.length ?? 0) > 0 && (
+            <div class="sim-icon-button sim-more" data-key="more" aria-label="More">
+              {platform.moreGlyph}
+            </div>
+          )}
+        </div>
+      </header>
+      {screen.topTabs && (
+        <div class="sim-toptabs">
+          {(app.topTabs?.[screen.topTabs] ?? []).map((t) => (
+            <div class="sim-toptab" data-key={`toptab:${t.screen}`} key={t.screen} aria-current={t.screen === screen.id ? 'page' : undefined}>
+              {t.label}
+            </div>
+          ))}
+        </div>
+      )}
+      <div class={side ? 'sim-main sim-main-side' : 'sim-main'}>
+        {side && <nav class="sim-rail">{tabs.map(tabButton)}</nav>}
+        <div class="sim-body" data-scroll key={`${app.id}/${screen.id}`}>
+          {(screen.body ?? []).map((b, i) => (
+            <BlockView block={b} state={state} key={i} />
+          ))}
+        </div>
+      </div>
+      {!side && tabs.length > 0 && <nav class="sim-tabbar">{tabs.map(tabButton)}</nav>}
+      {state.overlay && <div class="sim-scrim" data-key="scrim" />}
+      {state.overlay === 'drawer' && <Drawer app={app} current={screen} />}
+      {state.overlay === 'more' && (
+        <div class="sim-more-menu" role="menu">
+          {(screen.more ?? []).map((m) => (
+            <div class="sim-more-item" data-key={`item:${m.id}`} key={m.id} role="menuitem">
+              {m.label}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Drawer({ app, current }: { app: App; current: Screen }) {
+  return (
+    <nav class="sim-drawer" data-key="drawer">
+      <div class="sim-drawer-title">{app.name}</div>
+      {(app.drawer ?? []).map((l) => {
+        const Glyph = l.icon ? ICONS[l.icon] : null;
+        return (
+          <div class="sim-drawer-item" data-key={`drawer:${l.screen}`} key={l.screen} aria-current={l.screen === current.id ? 'page' : undefined}>
+            {Glyph && <Glyph size={22} aria-hidden />}
+            <span>{l.label}</span>
+          </div>
+        );
+      })}
+    </nav>
+  );
+}
+
+function BlockView({ block, state }: { block: Block; state: SimState }) {
+  switch (block.kind) {
+    case 'text':
+      return <p class="sim-text">{block.text}</p>;
+    case 'heading':
+      return <h3 class="sim-heading">{block.text}</h3>;
+    case 'row':
+      return (
+        <div class="sim-row" data-key={`row:${block.to}`}>
+          <div class="sim-row-text">
+            <span class="sim-row-label">{block.label}</span>
+            {block.sub && <span class="sim-row-sub">{block.sub}</span>}
+          </div>
+          <ChevronRight size={22} aria-hidden />
+        </div>
+      );
+    case 'photos': {
+      const index = state.photo[block.id] ?? 0;
+      return (
+        <div class="sim-photos" data-key={`photos:${block.id}`}>
+          <div class="sim-photos-track" style={{ transform: `translateX(${-index * 100}%)` }}>
+            {block.photos.map((p) => (
+              <div class="sim-photo" key={p.id} style={{ background: p.paint }} aria-label={p.label}>
+                {state.liked.includes(p.id) && (
+                  <span class="sim-liked" aria-label="Liked">
+                    <Heart size={56} aria-hidden />
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
+          <div class="sim-photo-caption">
+            {block.photos[index].label} · {index + 1} of {block.photos.length}
+          </div>
+        </div>
+      );
+    }
+  }
+}
+
+/** Where on the practice phone a move is done, and how the finger should act it out. */
+function targetOf(root: HTMLElement, move: Move, platform: PlatformProfile): { box: Box; gesture: DemoGesture } | null {
+  const phone = root.getBoundingClientRect();
+  const rel = (r: DOMRect): Box => ({ x: r.left - phone.left, y: r.top - phone.top, w: r.width, h: r.height });
+  if (move.key === '@edge') {
+    const edge = root.querySelector<HTMLElement>(platform.backSwipes[0].edge === 'left' ? '.sim-edge-left' : '.sim-edge-right');
+    return edge ? { box: rel(edge.getBoundingClientRect()), gesture: move.gesture } : null;
+  }
+  if (move.key === '@home') {
+    const bar = root.querySelector<HTMLElement>('.sim-homebar');
+    return bar ? { box: rel(bar.getBoundingClientRect()), gesture: move.gesture } : null;
+  }
+  const el = root.querySelector<HTMLElement>(`[data-key="${CSS.escape(move.key)}"]`);
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  const scroller = el.closest<HTMLElement>('[data-scroll]');
+  if (scroller) {
+    const s = scroller.getBoundingClientRect();
+    if (r.top < s.top) return { box: rel(s), gesture: 'scroll-down' };
+    if (r.bottom > s.bottom) return { box: rel(s), gesture: 'scroll-up' };
+  }
+  return { box: rel(r), gesture: move.gesture };
+}
+
+function Guide({
+  root,
+  highlight,
+  demo,
+  state,
+  platform,
+}: {
+  root: { current: HTMLDivElement | null };
+  highlight: Move | null;
+  demo: Move | null;
+  state: SimState;
+  platform: PlatformProfile;
+}) {
+  const [ring, setRing] = useState<Box | null>(null);
+  const [finger, setFinger] = useState<{ box: Box; gesture: DemoGesture; moveKey: string } | null>(null);
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const el = root.current;
+      if (!el) return;
+      const h = highlight ? targetOf(el, highlight, platform) : null;
+      setRing(h ? h.box : null);
+      const d = demo ? targetOf(el, demo, platform) : null;
+      setFinger(d && demo ? { ...d, moveKey: demo.key } : null);
+    };
+    measure();
+    const scrollers = root.current?.querySelectorAll('[data-scroll]') ?? [];
+    scrollers.forEach((s) => s.addEventListener('scroll', measure, { passive: true }));
+    // the phone changes size when hints appear above it: measure again
+    const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    if (root.current) resize?.observe(root.current);
+    return () => {
+      scrollers.forEach((s) => s.removeEventListener('scroll', measure));
+      resize?.disconnect();
+    };
+  }, [highlight, demo, state, platform, root]);
+
+  return (
+    <>
+      {ring && (
+        <span
+          class="sim-ring"
+          data-testid="hint-ring"
+          style={{ left: `${ring.x - 6}px`, top: `${ring.y - 6}px`, width: `${ring.w + 12}px`, height: `${ring.h + 12}px` }}
+        />
+      )}
+      {finger && <Finger {...finger} />}
+    </>
+  );
+}
+
+/** The demonstration finger: starts where the move starts and travels the way it goes. */
+function Finger({ box, gesture, moveKey }: { box: Box; gesture: DemoGesture; moveKey: string }) {
+  const cx = box.x + box.w / 2;
+  const cy = box.y + box.h / 2;
+  const travel = Math.max(80, Math.min(160, box.w * 0.5));
+  const plan: Record<DemoGesture, { x: number; y: number; dx: number; dy: number }> = {
+    tap: { x: cx, y: cy, dx: 0, dy: 0 },
+    doubletap: { x: cx, y: cy, dx: 0, dy: 0 },
+    'swipe-left': { x: cx + travel / 2, y: cy, dx: -travel, dy: 0 },
+    'swipe-right': { x: cx - travel / 2, y: cy, dx: travel, dy: 0 },
+    'swipe-up': { x: cx, y: cy + travel / 2, dx: 0, dy: -travel },
+    'swipe-down': { x: cx, y: cy - travel / 2, dx: 0, dy: travel },
+    'edge-back': box.x < 50 ? { x: box.x + 6, y: cy, dx: 160, dy: 0 } : { x: box.x + box.w - 6, y: cy, dx: -160, dy: 0 },
+    'home-swipe': { x: cx, y: cy, dx: 0, dy: -170 },
+    'scroll-up': { x: cx, y: box.y + box.h * 0.75, dx: 0, dy: -box.h * 0.45 },
+    'scroll-down': { x: cx, y: box.y + box.h * 0.3, dx: 0, dy: box.h * 0.45 },
+  };
+  const p = plan[gesture];
+  const length = Math.hypot(p.dx, p.dy);
+  return (
+    <>
+      {length > 0 && (
+        // a dashed trail from where the finger starts to where it ends: the direction, even with motion reduced
+        <span
+          class="sim-trail"
+          style={{ left: `${p.x}px`, top: `${p.y}px`, width: `${length}px`, transform: `rotate(${Math.atan2(p.dy, p.dx)}rad)` }}
+        />
+      )}
+      <span
+        class={`sim-finger sim-finger-${gesture}`}
+        data-testid="demo-finger"
+        data-demo-gesture={gesture}
+        data-demo-key={moveKey}
+        style={{ left: `${p.x}px`, top: `${p.y}px`, '--dx': `${p.dx}px`, '--dy': `${p.dy}px` }}
+      />
+    </>
+  );
+}

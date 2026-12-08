@@ -1,0 +1,100 @@
+/* Warm notes (warm-notes): Warm neutrals, a friendly humanist sans, sparse colour. Calm enough to live in all day.
+   From the design-lead skill's directions.json, reviewed 2026-11-27. Regenerate, do not hand-edit:
+   this app's own deltas go in design-overrides.json (design_kb.py css warm-notes --overrides ...).
+   Modes: :root is light and .dark is dark, the shadcn convention.
+   `--brand` is the direction's accent; shadcn's `--accent` stays the hover surface.
+   Colours are hex: a Tailwind v3 config that wraps variables in hsl() must use them unwrapped.
+   Fonts: self-host with Fontsource in an app. For a local preview only, never in a deployed app
+   (it sends each visitor's address to a third party): https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&family=IBM+Plex+Mono&display=swap
+   Icons: lucide, stroke 1.75.
+   By hand (no variable carries these):
+   - density comfortable: row heights and gaps (see the gallery's specimen)
+   - border weight 2px on surfaces and controls (`border-width: var(--border-width)`)
+   - elevation: `box-shadow: var(--shadow)` on cards and floating surfaces
+   - motion: 200 ms, gentle
+*/
+:root {
+  --radius: 16px;
+  --border-width: 2px;
+  --shadow: 0 1px 2px rgb(60 50 30 / .06);
+  --font-sans: "Figtree", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Figtree", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --heading-weight: 800;
+  --tracking-heading: -0.015em;
+  --background: #fbfaf7;
+  --foreground: #1f1d1a;
+  --card: #ffffff;
+  --card-foreground: #1f1d1a;
+  --popover: #ffffff;
+  --popover-foreground: #1f1d1a;
+  --primary: #0f766e;
+  --primary-foreground: #ffffff;
+  --secondary: #f1efe9;
+  --secondary-foreground: #1f1d1a;
+  --muted: #f1efe9;
+  --muted-foreground: #4a4740;
+  --accent: #f1efe9;
+  --accent-foreground: #1f1d1a;
+  --destructive: #c4372f;
+  --destructive-foreground: #ffffff;
+  --border: #b9b4a8;
+  --input: #b9b4a8;
+  --ring: #0f766e;
+  --brand: #b45309;
+  --brand-foreground: #ffffff;
+  --chart-1: #0f766e;
+  --chart-2: #b45309;
+  --chart-3: #4a4740;
+  --chart-4: #c4372f;
+  --chart-5: #b9b4a8;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #1f1d1a;
+  --sidebar-primary: #0f766e;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f1efe9;
+  --sidebar-accent-foreground: #1f1d1a;
+  --sidebar-border: #b9b4a8;
+  --sidebar-ring: #0f766e;
+}
+.dark {
+  --background: #191918;
+  --foreground: #f4f2ec;
+  --card: #202020;
+  --card-foreground: #f4f2ec;
+  --popover: #202020;
+  --popover-foreground: #f4f2ec;
+  --primary: #4fb8ad;
+  --primary-foreground: #0d1716;
+  --secondary: #2b2a28;
+  --secondary-foreground: #f4f2ec;
+  --muted: #2b2a28;
+  --muted-foreground: #c9c6be;
+  --accent: #2b2a28;
+  --accent-foreground: #f4f2ec;
+  --destructive: #f0736a;
+  --destructive-foreground: #111111;
+  --border: #5a5852;
+  --input: #5a5852;
+  --ring: #4fb8ad;
+  --brand: #f0a14a;
+  --brand-foreground: #1a1206;
+  --chart-1: #4fb8ad;
+  --chart-2: #f0a14a;
+  --chart-3: #c9c6be;
+  --chart-4: #f0736a;
+  --chart-5: #5a5852;
+  --sidebar: #202020;
+  --sidebar-foreground: #f4f2ec;
+  --sidebar-primary: #4fb8ad;
+  --sidebar-primary-foreground: #0d1716;
+  --sidebar-accent: #2b2a28;
+  --sidebar-accent-foreground: #f4f2ec;
+  --sidebar-border: #5a5852;
+  --sidebar-ring: #4fb8ad;
+}
+@layer base {
+  body { background: var(--background); color: var(--foreground); font-family: var(--font-sans); }
+  h1, h2, h3, h4 { font-family: var(--font-heading); font-weight: var(--heading-weight); letter-spacing: var(--tracking-heading); }
+  code, kbd, pre { font-family: var(--font-mono); }
+}
