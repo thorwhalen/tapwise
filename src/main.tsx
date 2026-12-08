@@ -10,13 +10,14 @@ import './styles.css';
 import { App } from './app/App';
 import { CONFIG } from './app/config';
 import { localStore } from './store/kv';
+import { builtInCatalogue } from './lessons/catalogue';
 import { SYSTEM_BACK_EVENT } from './app/Practice';
 
 const standalone =
   window.matchMedia?.('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
 
 render(
-  <App store={localStore()} userAgent={navigator.userAgent} installed={CONFIG.native || standalone} />,
+  <App catalogue={builtInCatalogue()} store={localStore()} userAgent={navigator.userAgent} installed={CONFIG.native || standalone} />,
   document.getElementById('app')!,
 );
 

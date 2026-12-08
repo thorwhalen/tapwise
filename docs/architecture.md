@@ -20,7 +20,7 @@ Each seam is a boundary where a later version adds something without changing wh
 |---|---|---|
 | Platform conventions (`PlatformProfile`) | iPhone, and Android with gesture navigation | Android with three buttons at the bottom; tablets |
 | Gesture tolerances (`GestureConfig`) | generous defaults for slow, unsteady hands | per-learner tuning in Settings |
-| Content (apps and lessons as data, with Zod schemas used by the tests) | built into the bundle | lesson packs loaded from files; other languages |
+| Content (`Catalogue`: apps and lessons as data, given to the app by `main.tsx`; Zod schemas used by the tests) | the built-in catalogue | lesson packs loaded from files (validate with the schemas, then `makeCatalogue`); other languages |
 | Storage (`KeyValueStore`) | localStorage, falling back to memory | native preferences in the app shells; sync |
 | Help (`LadderConfig`) | 2 misses or 25 s per rung | spoken hints; a helper mode where someone else drives the demonstration |
 

@@ -2,7 +2,7 @@
  * The app: holds the settings and the finished lessons, and shows the place the URL names.
  */
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { LESSONS, lessonById } from '../lessons/catalogue';
+import type { Catalogue } from '../lessons/catalogue';
 import { PLATFORMS } from '../platform/profiles';
 import type { KeyValueStore } from '../store/kv';
 import { loadDone, loadSettings, markDone, resetDone, saveSettings, type Settings } from '../store/settings';
@@ -12,6 +12,8 @@ import { leaveTo, navigate, useRoute } from './route';
 import { SettingsScreen } from './SettingsScreen';
 
 export interface AppProps {
+  /** the practice phone and its lessons */
+  catalogue: Catalogue;
   store: KeyValueStore;
   userAgent: string;
   installed: boolean;
@@ -19,7 +21,7 @@ export interface AppProps {
 
 const TITLE = 'tapwise';
 
-export function App({ store, userAgent, installed }: AppProps) {
+export function App({ catalogue, store, userAgent, installed }: AppProps) {
   const route = useRoute();
   const [settings, setSettings] = useState<Settings>(() => loadSettings(store, userAgent));
   const [done, setDone] = useState<string[]>(() => loadDone(store));
@@ -29,7 +31,7 @@ export function App({ store, userAgent, installed }: AppProps) {
     document.documentElement.dataset.textSize = settings.textSize;
   }, [settings.textSize]);
 
-  const lesson = useMemo(() => (route.name === 'lesson' ? lessonById(route.id) : undefined), [route]);
+  const lesson = useMemo(() => (route.name === 'lesson' ? catalogue.lesson(route.id) : undefined), [route, catalogue]);
 
   useEffect(() => {
     if (route.name === 'lesson' && !lesson) navigate({ name: 'home' }, { replace: true });
@@ -40,6 +42,7 @@ export function App({ store, userAgent, installed }: AppProps) {
     return (
       <Practice
         key={lesson.id}
+        catalogue={catalogue}
         lesson={lesson}
         platform={platform}
         onFinish={(id) => setDone(markDone(store, id))}
@@ -67,7 +70,7 @@ export function App({ store, userAgent, installed }: AppProps) {
   }
   return (
     <Home
-      lessons={LESSONS}
+      lessons={catalogue.lessons}
       done={done}
       installed={installed}
       onOpenLesson={(id) => navigate({ name: 'lesson', id })}

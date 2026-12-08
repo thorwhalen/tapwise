@@ -5,7 +5,8 @@ import type { z } from 'zod';
 import { APPS } from '../src/sim/apps';
 import { AppSchema } from '../src/sim/schema';
 import { apply, makePhone, movesFrom, openAt, HOME, reached, solve, type Goal, type SimState } from '../src/sim/state';
-import { LESSONS, say } from '../src/lessons/catalogue';
+import { LESSONS } from '../src/lessons/builtin';
+import { say } from '../src/lessons/say';
 import { GoalSchema, LessonSchema } from '../src/lessons/schema';
 import { PLATFORMS } from '../src/platform/profiles';
 

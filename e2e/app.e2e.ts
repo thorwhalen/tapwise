@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { LESSONS } from '../src/lessons/catalogue';
+import { LESSONS } from '../src/lessons/builtin';
 import { edgeBack, perform, phone, tapKey, touchDrag, touchHold } from './gestures';
 
 /** Keep the tests' storage to this app's own keys. */
