@@ -128,7 +128,7 @@ p { margin: 0.4em 0; }
 .coach-lesson { flex: 1 1 auto; min-width: 0; font-size: 0.85rem; color: var(--muted-foreground); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .button-hint { padding-inline: 14px; white-space: nowrap; }
 .coach-top .button-quiet { padding-inline: 8px; }
-.coach-task { font-size: 1.1rem; font-weight: 700; margin: 0.15em 0 0.3em; }
+.coach-task { font-size: 1.05rem; font-weight: 700; margin: 0.1em 0 0.25em; }
 .coach-help p { display: flex; gap: 8px; align-items: flex-start; margin: 0.25em 0; }
 .coach-hint { background: var(--brand-soft); border-radius: var(--radius); padding: 6px 10px; }
 .coach-hint svg { flex: 0 0 auto; margin-top: 3px; color: var(--brand); }

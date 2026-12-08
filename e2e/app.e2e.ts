@@ -65,7 +65,7 @@ test('help climbs from words to a ring to a demonstration', async ({ page }) => 
   const hint = page.getByTestId('hint');
   await expect(hint).toHaveText(/Hint/);
   await hint.click();
-  await expect(page.locator('.coach-hint').first()).toContainText('three short lines');
+  await expect(page.getByTestId('help')).toContainText('three short lines');
   await expect(hint).toHaveText(/Show me where/);
   await hint.click();
   await expect(page.getByTestId('hint-ring')).toBeVisible();
@@ -84,7 +84,7 @@ test('two moves that do nothing bring a hint on their own', async ({ page }) => 
     await page.mouse.click(b.x + b.width / 2, b.y + b.height * 0.8);
     await page.waitForTimeout(100);
   }
-  await expect(page.locator('.coach-hint').first()).toBeVisible();
+  await expect(page.getByTestId('help')).toBeVisible();
 });
 
 test('going back with an edge swipe when there is no Back button', async ({ page }) => {

@@ -117,9 +117,16 @@ export function Practice({ lesson, platform, onFinish, onStop, onOpenLesson, now
     setLadder((l) => ladderStep(l, { type: 'miss', now: now() }));
   }
 
-  const hints = current.hints.slice(0, hintsShown(ladder)).map((h) => say(h, platform));
   const demo = showsDemo(ladder) ? next : null;
   const ring = showsHighlight(ladder) ? next : null;
+  // one help line: the latest word hint, then what the ring or the finger is for
+  const shown = hintsShown(ladder);
+  const help = [
+    shown > 0 ? say(current.hints[shown - 1], platform) : '',
+    demo ? 'Watch the finger, then do the same.' : ring ? 'Start where the ring is.' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
   const nextLesson = LESSONS[LESSONS.findIndex((l) => l.id === lesson.id) + 1];
 
   return (
@@ -171,14 +178,11 @@ export function Practice({ lesson, platform, onFinish, onStop, onOpenLesson, now
                 </p>
               )}
               {status === 'doing' && note && <p class="coach-note">{note}</p>}
-              {status === 'doing' &&
-                hints.map((h, i) => (
-                  <p class="coach-hint" key={i}>
-                    <Lightbulb size={22} aria-hidden /> {h}
-                  </p>
-                ))}
-              {status === 'doing' && ring && !demo && <p class="coach-hint">The ring shows where to start.</p>}
-              {status === 'doing' && demo && <p class="coach-hint">Watch the finger, then do the same.</p>}
+              {status === 'doing' && help && (
+                <p class="coach-hint" data-testid="help">
+                  <Lightbulb size={22} aria-hidden /> <span>{help}</span>
+                </p>
+              )}
             </div>
           </>
         )}
