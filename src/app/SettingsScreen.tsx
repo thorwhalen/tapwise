@@ -3,9 +3,19 @@
  * read aloud by themselves, and starting over.
  */
 import { useState } from 'preact/hooks';
-import { ChevronLeft } from 'lucide-preact';
+import { ChevronLeft, Volume2 } from 'lucide-preact';
 import { PLATFORMS, type PlatformId } from '../platform/profiles';
 import { TEXT_SIZES, type Settings, type TextSize } from '../store/settings';
+import type { SoundCheck, Speaker } from '../voice/speaker';
+import { PRAISE_LINE } from '../coach/lines';
+
+/** what the test says in the device's own voice */
+const DEVICE_TEST_LINE = "And this is the phone's own voice.";
+
+function checkText(c: SoundCheck): string {
+  const part = (name: string, r: string) => (r === 'ok' ? `${name}: played` : r === 'none' ? `${name}: not available here` : `${name}: did not play (${r})`);
+  return `${part('Recorded voice', c.recorded)}. ${part("Phone's voice", c.device)}. If you heard nothing, check the volume and, on an iPhone, the silent switch on its side.`;
+}
 
 const SIZE_NAMES: Record<TextSize, string> = { large: 'Large', larger: 'Larger', largest: 'Largest' };
 
@@ -15,10 +25,17 @@ export interface SettingsScreenProps {
   onChange: (s: Settings) => void;
   onReset: () => void;
   onBack: () => void;
+  speaker: Speaker;
 }
 
-export function SettingsScreen({ settings, doneCount, onChange, onReset, onBack }: SettingsScreenProps) {
+export function SettingsScreen({ settings, doneCount, onChange, onReset, onBack, speaker }: SettingsScreenProps) {
   const [confirming, setConfirming] = useState(false);
+  const [check, setCheck] = useState<string | null>(null);
+  function testSound() {
+    speaker.unlock(); // inside the tap
+    setCheck('Playing…');
+    void speaker.test(PRAISE_LINE, DEVICE_TEST_LINE).then((c) => setCheck(checkText(c)));
+  }
   return (
     <main class="settings">
       <button class="button button-quiet" type="button" onClick={onBack}>
@@ -71,6 +88,14 @@ export function SettingsScreen({ settings, doneCount, onChange, onReset, onBack 
           <span>Read instructions aloud by themselves</span>
         </label>
         <p class="small">Without this, tap “Read aloud” to hear an instruction.</p>
+        <button class="button" type="button" data-testid="test-sound" onClick={testSound}>
+          <Volume2 size={22} aria-hidden /> Test sound
+        </button>
+        {check && (
+          <p class="small" data-testid="sound-check" aria-live="polite">
+            {check}
+          </p>
+        )}
       </fieldset>
 
       <section class="reset">
