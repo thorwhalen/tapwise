@@ -8,15 +8,14 @@
  */
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Check, Lightbulb, X } from 'lucide-preact';
-import { APPS } from '../sim/apps';
 import { SimPhone, type MissReason } from '../sim/SimPhone';
-import { apply, HOME, makePhone, movesFrom, openAt, reached, solve, type Move, type SimState } from '../sim/state';
-import { LESSONS, say } from '../lessons/catalogue';
-import type { Exercise, Lesson } from '../lessons/schema';
+import { apply, movesFrom, reached, solve, type Move, type Phone, type SimState } from '../sim/state';
+import { exerciseStart, type Catalogue } from '../lessons/catalogue';
+import { say } from '../lessons/say';
+import type { Lesson } from '../lessons/schema';
 import { DEFAULT_LADDER_CONFIG, demoRung, highlightRung, hintsShown, showsDemo, showsHighlight, startLadder, step as ladderStep } from '../coach/ladder';
 import type { PlatformProfile } from '../platform/profiles';
 
-const PHONE = makePhone(APPS);
 /** how long "Well done" shows before the next step */
 const PRAISE_MS = 1400;
 /** how long a "nothing happened" note stays */
@@ -32,13 +31,8 @@ const MISS_NOTES: Record<MissReason, string> = {
 /** The event the native app shells send when the phone's own Back button is pressed. */
 export const SYSTEM_BACK_EVENT = 'tapwise:system-back';
 
-function startOf(exercise: Exercise): SimState {
-  const { app, stack } = exercise.start;
-  return app ? openAt(app, ...(stack ?? [PHONE.app(app).start])) : HOME;
-}
-
-function distance(state: SimState, goal: Parameters<typeof solve>[1], platform: PlatformProfile): number {
-  return solve(state, goal, PHONE, platform)?.length ?? Number.POSITIVE_INFINITY;
+function distance(state: SimState, goal: Parameters<typeof solve>[1], phone: Phone, platform: PlatformProfile): number {
+  return solve(state, goal, phone, platform)?.length ?? Number.POSITIVE_INFINITY;
 }
 
 /** The Hint button says what it will give next: a word hint, the ring, or the demonstration. */
@@ -48,6 +42,8 @@ function hintLabel(nextRung: number, ringRung: number): string {
 }
 
 export interface PracticeProps {
+  /** the phone the lesson runs on, and the lessons that may follow it */
+  catalogue: Catalogue;
   lesson: Lesson;
   platform: PlatformProfile;
   onFinish: (lessonId: string) => void;
@@ -56,11 +52,12 @@ export interface PracticeProps {
   now?: () => number;
 }
 
-export function Practice({ lesson, platform, onFinish, onStop, onOpenLesson, now = () => Date.now() }: PracticeProps) {
+export function Practice({ catalogue, lesson, platform, onFinish, onStop, onOpenLesson, now = () => Date.now() }: PracticeProps) {
+  const { phone } = catalogue;
   const [pos, setPos] = useState({ exercise: 0, step: 0 });
   const exercise = lesson.exercises[pos.exercise];
   const current = exercise.steps[pos.step];
-  const [sim, setSim] = useState<SimState>(() => startOf(lesson.exercises[0]));
+  const [sim, setSim] = useState<SimState>(() => exerciseStart(lesson.exercises[0], phone));
   const [ladder, setLadder] = useState(() => startLadder(current.hints.length, now()));
   const [status, setStatus] = useState<'doing' | 'praise' | 'done'>('doing');
   const [note, setNote] = useState<string | null>(null);
@@ -89,8 +86,8 @@ export function Practice({ lesson, platform, onFinish, onStop, onOpenLesson, now
   }, [note]);
 
   const next: Move | null = useMemo(
-    () => (status === 'doing' ? (solve(sim, current.goal, PHONE, platform)?.[0] ?? null) : null),
-    [sim, current, platform, status],
+    () => (status === 'doing' ? (solve(sim, current.goal, phone, platform)?.[0] ?? null) : null),
+    [sim, current, phone, platform, status],
   );
 
   /** Move to the next step that is not already done, or finish. */
@@ -103,7 +100,7 @@ export function Practice({ lesson, platform, onFinish, onStop, onOpenLesson, now
       else if (e + 1 < lesson.exercises.length) {
         e += 1;
         st = 0;
-        state = startOf(lesson.exercises[e]);
+        state = exerciseStart(lesson.exercises[e], phone);
       } else {
         setStatus('done');
         onFinish(lesson.id);
@@ -120,7 +117,7 @@ export function Practice({ lesson, platform, onFinish, onStop, onOpenLesson, now
   const isLastStep = () => pos.exercise + 1 >= lesson.exercises.length && pos.step + 1 >= exercise.steps.length;
 
   function onMove(move: Move) {
-    const after = apply(sim, move.action, PHONE);
+    const after = apply(sim, move.action, phone);
     setNote(null);
     if (reached(after, current.goal)) {
       setSim(after);
@@ -129,7 +126,7 @@ export function Practice({ lesson, platform, onFinish, onStop, onOpenLesson, now
       if (isLastStep()) onFinish(lesson.id);
       return;
     }
-    const closer = distance(after, current.goal, platform) < distance(sim, current.goal, platform);
+    const closer = distance(after, current.goal, phone, platform) < distance(sim, current.goal, phone, platform);
     setSim(after);
     setLadder((l) => ladderStep(l, { type: closer ? 'progress' : 'miss', now: now() }));
   }
@@ -144,7 +141,7 @@ export function Practice({ lesson, platform, onFinish, onStop, onOpenLesson, now
     const onSystemBack = (e: Event) => {
       e.preventDefault();
       if (status !== 'doing') return;
-      const back = movesFrom(sim, PHONE, platform).find((m) => m.gesture === 'edge-back');
+      const back = movesFrom(sim, phone, platform).find((m) => m.gesture === 'edge-back');
       if (back) onMove(back);
       else onMiss('nothing-there');
     };
@@ -162,7 +159,7 @@ export function Practice({ lesson, platform, onFinish, onStop, onOpenLesson, now
   ]
     .filter(Boolean)
     .join(' ');
-  const nextLesson = LESSONS[LESSONS.findIndex((l) => l.id === lesson.id) + 1];
+  const nextLesson = catalogue.next(lesson.id);
 
   return (
     <main class="practice">
@@ -225,7 +222,7 @@ export function Practice({ lesson, platform, onFinish, onStop, onOpenLesson, now
       </section>
       <div class="practice-stage">
         <SimPhone
-          phone={PHONE}
+          phone={phone}
           platform={platform}
           state={sim}
           onMove={onMove}

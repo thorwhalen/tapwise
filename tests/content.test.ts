@@ -5,7 +5,9 @@ import type { z } from 'zod';
 import { APPS } from '../src/sim/apps';
 import { AppSchema } from '../src/sim/schema';
 import { apply, makePhone, movesFrom, openAt, HOME, reached, solve, type Goal, type SimState } from '../src/sim/state';
-import { LESSONS, say } from '../src/lessons/catalogue';
+import { LESSONS } from '../src/lessons/builtin';
+import { say } from '../src/lessons/say';
+import { makeCatalogue } from '../src/lessons/catalogue';
 import { GoalSchema, LessonSchema } from '../src/lessons/schema';
 import { PLATFORMS } from '../src/platform/profiles';
 
@@ -21,26 +23,8 @@ describe('apps', () => {
     expect(() => AppSchema.parse(app)).not.toThrow();
   });
 
-  it.each(APPS.map((a) => [a.id, a] as const))('%s only links to screens it has', (_, app) => {
-    const ids = new Set(app.screens.map((s) => s.id));
-    const linked = [
-      app.start,
-      ...(app.tabBar?.tabs ?? []).map((t) => t.screen),
-      ...(app.drawer ?? []).map((t) => t.screen),
-      ...Object.values(app.topTabs ?? {}).flatMap((g) => g.map((t) => t.screen)),
-      ...app.screens.flatMap((s) => [
-        ...(s.more ?? []).flatMap((m) => (m.screen ? [m.screen] : [])),
-        ...(s.body ?? []).flatMap((b) => (b.kind === 'row' ? [b.to] : [])),
-      ]),
-    ];
-    expect(linked.filter((s) => !ids.has(s))).toEqual([]);
-    for (const s of app.screens) if (s.topTabs) expect(app.topTabs?.[s.topTabs]).toBeDefined();
-    for (const s of app.screens) if (s.menu) expect(app.drawer?.length).toBeGreaterThan(0);
-    expect(new Set(app.screens.map((s) => s.id)).size).toBe(app.screens.length);
-  });
-
-  it('gives every app a unique id', () => {
-    expect(new Set(APPS.map((a) => a.id)).size).toBe(APPS.length);
+  it('hold together: unique ids, links that lead somewhere, lessons reachable on every platform', () => {
+    expect(() => makeCatalogue({ apps: APPS, lessons: LESSONS }, { platforms })).not.toThrow();
   });
 });
 

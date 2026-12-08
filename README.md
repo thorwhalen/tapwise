@@ -34,7 +34,7 @@ The code is small and has few dependencies at run time (Preact and its icon set)
 | `src/store/` | settings and progress, behind a small key-value store |
 | `src/app/` | the screens: home, practice, settings |
 
-To add a lesson, add an entry to `src/lessons/catalogue.ts`: a starting place and one or more goals. The coach works out the way to each goal from the practice phone itself, so hints and demonstrations need no extra writing, and the tests check that every lesson can be finished on both kinds of phone. To add an app to the practice phone, add it to `src/sim/apps.ts`. More in [docs/architecture.md](docs/architecture.md).
+To add a lesson, add an entry to `src/lessons/builtin.ts`: a starting place and one or more goals. The coach works out the way to each goal from the practice phone itself, so hints and demonstrations need no extra writing, and the tests check that every lesson can be finished on both kinds of phone. To add an app to the practice phone, add it to `src/sim/apps.ts`. More in [docs/architecture.md](docs/architecture.md).
 
 ## Apps for phones
 

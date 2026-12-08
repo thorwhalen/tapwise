@@ -1,392 +1,142 @@
 /**
- * The built-in lessons, in teaching order: touching first, then getting back, then the kinds of
- * navigation (tabs, menus), then going home, then a mixed challenge.
+ * A catalogue: the practice phone's apps and the lessons that use them, as one value the app is
+ * given (not one it imports). The built-in catalogue (`builtInCatalogue`) is made in `main.tsx`;
+ * tests, a teacher's own exercises or another language make their own with `makeCatalogue`.
+ *
+ * `makeCatalogue` checks that the content holds together, and fails at once with a
+ * `CatalogueError` that names the problem, rather than halfway through a lesson:
+ * - the phone: unique app and screen ids, and every link (start, tabs, menus, rows) leads to a
+ *   screen the app has;
+ * - the lessons: unique ids, and every lesson starts in an app and on screens that exist;
+ * - with `platforms`: every step of every lesson can be reached, on each of those platforms, from
+ *   where the step before left the phone. This runs the solver for every step, so the built-in
+ *   catalogue skips it at start-up (its tests run it); a pack loaded from a file should not.
+ *
+ * The shape of untrusted data (a pack loaded from a file) is a separate check: run it through the
+ * zod schemas in `schema.ts` and `../sim/schema.ts` first.
  */
-import type { Lesson, Text } from './schema';
+import { apply, HOME, makePhone, openAt, reached, solve, type Phone, type SimState } from '../sim/state';
+import type { App } from '../sim/schema';
 import type { PlatformProfile } from '../platform/profiles';
+import type { Exercise, Lesson } from './schema';
+import { APPS } from '../sim/apps';
+import { LESSONS } from './builtin';
 
-export const LESSONS: readonly Lesson[] = Object.freeze([
-  {
-    id: 'tap',
-    title: 'Tap to open',
-    summary: 'Touch once, lightly, to open things.',
-    exercises: [
-      {
-        start: { app: null },
-        steps: [
-          {
-            say: 'Tap the green Messages icon to open the app.',
-            goal: { kind: 'at', app: 'messages', screen: 'inbox' },
-            hints: [
-              'Tapping means touching the screen once, lightly, and lifting your finger straight away.',
-              'The Messages icon is green, with a speech bubble on it.',
-            ],
-          },
-          {
-            say: 'Now tap Sam to read the message from Sam.',
-            goal: { kind: 'at', app: 'messages', screen: 'chat-sam' },
-            hints: ['Each line of the list is one conversation. Tap anywhere on the line that says Sam.'],
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'back-button',
-    title: 'Go back',
-    summary: 'Find the Back button and return to where you were.',
-    exercises: [
-      {
-        start: { app: 'messages', stack: ['inbox', 'chat-sam'] },
-        steps: [
-          {
-            say: 'Go back to the list of messages.',
-            goal: { kind: 'at', app: 'messages', screen: 'inbox' },
-            hints: [
-              {
-                ios: 'At the top left there is a small arrow ‹ followed by the word Messages. That is the Back button.',
-                android: 'At the top left there is an arrow pointing left ←. That is the Back button.',
-              },
-            ],
-          },
-        ],
-      },
-      {
-        start: { app: 'messages', stack: ['inbox'] },
-        steps: [
-          {
-            say: 'Open the message from Robin.',
-            goal: { kind: 'at', app: 'messages', screen: 'chat-robin' },
-            hints: ['Tap the line that says Robin.'],
-          },
-          {
-            say: 'Now go back to the list.',
-            goal: { kind: 'at', app: 'messages', screen: 'inbox' },
-            hints: ['The Back button is at the top left.'],
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'back-swipe',
-    title: 'Go back with no Back button',
-    summary: 'Slide in from the edge when there is no button.',
-    exercises: [
-      {
-        start: { app: 'photos', stack: ['albums', 'holiday'] },
-        steps: [
-          {
-            say: 'This photo has no Back button. Go back to the albums: {backSwipe}.',
-            goal: { kind: 'at', app: 'photos', screen: 'albums' },
-            hints: [
-              'Start right at the edge of the practice phone, not in the middle.',
-              'Keep your finger on the glass while you slide, and lift it after the middle.',
-            ],
-          },
-        ],
-      },
-      {
-        start: { app: 'photos', stack: ['albums'] },
-        steps: [
-          {
-            say: 'Open the Garden album.',
-            goal: { kind: 'at', app: 'photos', screen: 'garden-photo' },
-            hints: ['Tap the line that says Garden.'],
-          },
-          {
-            say: 'Now go back to the albums, without a button.',
-            goal: { kind: 'at', app: 'photos', screen: 'albums' },
-            hints: ['Slide in from the edge, as before: {backSwipe}.'],
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'swipe',
-    title: 'Swipe through photos',
-    summary: 'Slide your finger sideways to see the next picture.',
-    exercises: [
-      {
-        start: { app: 'photos', stack: ['albums', 'holiday'] },
-        steps: [
-          {
-            say: 'See the next photo: put your finger on the photo and slide it to the left.',
-            goal: { kind: 'photo', strip: 'holiday', index: 1 },
-            hints: ['Like turning the page of a book: touch the photo and push it to the left.'],
-          },
-          {
-            say: 'Swipe left once more to see the last photo.',
-            goal: { kind: 'photo', strip: 'holiday', index: 2 },
-            hints: ['Start in the middle of the photo, slide left, then lift your finger.'],
-          },
-          {
-            say: 'Now slide the other way, to the right, until you see the beach again.',
-            goal: { kind: 'photo', strip: 'holiday', index: 0 },
-            hints: ['Each slide to the right shows the photo before. It takes two.'],
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'double-tap',
-    title: 'Double tap',
-    summary: 'Two quick taps in the same place.',
-    exercises: [
-      {
-        start: { app: 'photos', stack: ['albums', 'garden-photo'] },
-        steps: [
-          {
-            say: 'Double tap the roses to like the photo: tap twice, quickly, in the same place.',
-            goal: { kind: 'liked', photo: 'roses' },
-            hints: ['Two quick taps, like knocking twice on a door.', 'Keep your finger over the same spot for both taps.'],
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'scroll',
-    title: 'Scroll a long list',
-    summary: 'Slide up to see what is below the screen.',
-    exercises: [
-      {
-        start: { app: 'contacts', stack: ['all'] },
-        steps: [
-          {
-            say: 'Find Zoe in the contacts and tap the name. The list is longer than the screen.',
-            goal: { kind: 'at', app: 'contacts', screen: 'contact-zoe' },
-            hints: [
-              'To see further down, put your finger on the list and slide it up. The list follows your finger.',
-              'The names are in alphabetical order. Zoe is at the very end.',
-            ],
-          },
-          {
-            say: 'Now go back to the list.',
-            goal: { kind: 'at', app: 'contacts', screen: 'all' },
-            hints: ['The Back button is at the top left. Sliding in from the left edge works too.'],
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'bottom-tabs',
-    title: 'Tabs at the bottom',
-    summary: 'A row of buttons along the bottom switches between parts of an app.',
-    exercises: [
-      {
-        start: { app: 'music', stack: ['listen'] },
-        steps: [
-          {
-            say: 'The buttons along the bottom are called tabs. Tap Search to go to the search page.',
-            goal: { kind: 'at', app: 'music', screen: 'search' },
-            hints: ['Look at the very bottom of the practice phone: Listen, Search, Library.'],
-          },
-          {
-            say: 'Now go to your Library.',
-            goal: { kind: 'at', app: 'music', screen: 'library' },
-            hints: ['Library is the last tab at the bottom.'],
-          },
-          {
-            say: 'Open Radio.',
-            goal: { kind: 'at', app: 'music', screen: 'radio' },
-            hints: ['Radio is a line in the Library list.'],
-          },
-          {
-            say: 'Go back to Listen, where you started.',
-            goal: { kind: 'at', app: 'music', screen: 'listen' },
-            hints: ['The tabs stay at the bottom wherever you are. Tap Listen.'],
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'top-tabs',
-    title: 'Tabs at the top',
-    summary: 'Some apps put their tabs along the top instead.',
-    exercises: [
-      {
-        start: { app: 'news', stack: ['top'] },
-        steps: [
-          {
-            say: 'This app has tabs along the top. Open the Sport section.',
-            goal: { kind: 'at', app: 'news', screen: 'sport' },
-            hints: ['Under the title there is a row of words: Top, Sport, Weather. Tap Sport.'],
-          },
-          {
-            say: 'Now open Weather.',
-            goal: { kind: 'at', app: 'news', screen: 'weather' },
-            hints: ['Weather is in the same row, at the top.'],
-          },
-          {
-            say: 'Back to the headlines: tap Top.',
-            goal: { kind: 'at', app: 'news', screen: 'top' },
-            hints: ['Top is the first word in the row of tabs.'],
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'side-tabs',
-    title: 'Tabs on the side',
-    summary: 'Tabs can also run down the side of the screen.',
-    exercises: [
-      {
-        start: { app: 'recipes', stack: ['soups'] },
-        steps: [
-          {
-            say: 'Here the tabs run down the left side. Go to Cakes.',
-            goal: { kind: 'at', app: 'recipes', screen: 'cakes' },
-            hints: ['Look down the left side of the practice phone: Soups, Salads, Cakes.'],
-          },
-          {
-            say: 'Now go to Salads.',
-            goal: { kind: 'at', app: 'recipes', screen: 'salads' },
-            hints: ['Salads is in the middle of the side tabs.'],
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'menu',
-    title: 'The menu: three lines',
-    summary: 'Three short lines ☰ open a hidden menu.',
-    exercises: [
-      {
-        start: { app: 'news', stack: ['top'] },
-        steps: [
-          {
-            say: 'Three short lines ☰ at the top left open a menu. Open the menu.',
-            goal: { kind: 'overlay', overlay: 'drawer' },
-            hints: ['The button looks like three short lines stacked up, at the top left. People call it the hamburger.'],
-          },
-          {
-            say: 'Tap Settings in the menu.',
-            goal: { kind: 'at', app: 'news', screen: 'news-settings' },
-            hints: ['The menu slid in from the left. Settings is one of its lines.'],
-          },
-          {
-            say: 'Go back to the headlines. There is no Back button: use the menu again.',
-            goal: { kind: 'at', app: 'news', screen: 'top' },
-            hints: ['Open the menu with the three lines ☰, then tap Headlines.'],
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'more',
-    title: 'More: three dots',
-    summary: 'Three dots hide more choices.',
-    exercises: [
-      {
-        start: { app: 'mail', stack: ['mail-inbox'] },
-        steps: [
-          {
-            say: 'Open the email from the pharmacy.',
-            goal: { kind: 'at', app: 'mail', screen: 'mail-pharmacy' },
-            hints: ['Tap the line that says Pharmacy.'],
-          },
-          {
-            say: 'Three dots {more} mean "More": more choices are hidden behind them. Find Share.',
-            goal: { kind: 'chose', item: 'share' },
-            hints: ['The three dots {more} are at the top right. Tap them, then tap Share.'],
-          },
-          {
-            say: 'Now go back to the inbox.',
-            goal: { kind: 'at', app: 'mail', screen: 'mail-inbox' },
-            hints: ['The Back button is at the top left.'],
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'home',
-    title: 'Go to the home screen',
-    summary: 'Leave any app and see all your apps again.',
-    exercises: [
-      {
-        start: { app: 'music', stack: ['listen'] },
-        steps: [
-          {
-            say: 'Leave this app and go to the home screen: {homeSwipe}.',
-            goal: { kind: 'at', app: null },
-            hints: [
-              'The home screen is where all the app icons are. There is no Home button on the screen: you slide up from {homeBar}.',
-              'Start on {homeBar}, at the very bottom, and slide up towards the middle.',
-            ],
-          },
-          {
-            say: 'Open Photos.',
-            goal: { kind: 'at', app: 'photos' },
-            hints: ['Photos has a picture on an orange icon.'],
-          },
-          {
-            say: 'Go to the home screen again.',
-            goal: { kind: 'at', app: null },
-            hints: ['Slide up from {homeBar}.'],
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'find-your-way',
-    title: 'Find your way',
-    summary: 'Put it all together: get somewhere, then get back.',
-    exercises: [
-      {
-        start: { app: null },
-        steps: [
-          {
-            say: 'Open Mail and find its Settings.',
-            goal: { kind: 'at', app: 'mail', screen: 'mail-settings' },
-            hints: ['Settings are often in the menu with the three lines ☰.'],
-          },
-          {
-            say: 'Now go back to the home screen.',
-            goal: { kind: 'at', app: null },
-            hints: ['Slide up from {homeBar}.'],
-          },
-        ],
-      },
-      {
-        start: { app: null },
-        steps: [
-          {
-            say: 'Open Messages, open the conversation with Sam, and choose Details from the More menu.',
-            goal: { kind: 'at', app: 'messages', screen: 'details-sam' },
-            hints: ['One step at a time: Messages, then Sam, then the three dots {more}.'],
-          },
-          {
-            say: 'Go back to the list of messages.',
-            goal: { kind: 'at', app: 'messages', screen: 'inbox' },
-            hints: ['Go back twice: once to the conversation, once more to the list.'],
-          },
-        ],
-      },
-    ],
-  },
-]);
-
-export function lessonById(id: string): Lesson | undefined {
-  return LESSONS.find((l) => l.id === id);
+export interface Catalogue {
+  phone: Phone;
+  lessons: readonly Lesson[];
+  /** the lesson with this id, if any */
+  lesson(id: string): Lesson | undefined;
+  /** the lesson after this one, in catalogue order */
+  next(id: string): Lesson | undefined;
 }
 
-/** Resolve a lesson text for a platform: pick its variant and fill its {placeholders}. */
-export function say(text: Text, platform: PlatformProfile): string {
-  const raw = typeof text === 'string' ? text : text[platform.family];
-  const values: Record<string, string> = {
-    ...platform.words,
-    more: platform.moreGlyph,
-    phone: platform.name,
+export class CatalogueError extends Error {
+  override name = 'CatalogueError';
+}
+
+/** Where an exercise puts the phone when it starts. */
+export function exerciseStart(exercise: Exercise, phone: Phone): SimState {
+  const { app, stack } = exercise.start;
+  return app ? openAt(app, ...(stack ?? [phone.app(app).start])) : HOME;
+}
+
+function checkApps(apps: readonly App[]): void {
+  const seen = new Set<string>();
+  for (const app of apps) {
+    if (seen.has(app.id)) throw new CatalogueError(`two apps have the id "${app.id}"`);
+    seen.add(app.id);
+    const ids = new Set<string>();
+    for (const s of app.screens) {
+      if (ids.has(s.id)) throw new CatalogueError(`app "${app.id}" has two screens with the id "${s.id}"`);
+      ids.add(s.id);
+    }
+    const links: Array<[string, string]> = [
+      ['its start', app.start],
+      ...(app.tabBar?.tabs ?? []).map((t): [string, string] => ['a bottom tab', t.screen]),
+      ...(app.drawer ?? []).map((t): [string, string] => ['its menu', t.screen]),
+      ...Object.values(app.topTabs ?? {}).flatMap((g) => g.map((t): [string, string] => ['a top tab', t.screen])),
+      ...app.screens.flatMap((s) => [
+        ...(s.more ?? []).flatMap((m): Array<[string, string]> => (m.screen ? [[`screen "${s.id}"'s "more" menu`, m.screen]] : [])),
+        ...(s.body ?? []).flatMap((b): Array<[string, string]> => (b.kind === 'row' ? [[`a row on screen "${s.id}"`, b.to]] : [])),
+      ]),
+    ];
+    for (const [from, to] of links) {
+      if (!ids.has(to)) throw new CatalogueError(`in app "${app.id}", ${from} leads to screen "${to}", which it does not have`);
+    }
+    for (const s of app.screens) {
+      if (s.topTabs && !app.topTabs?.[s.topTabs]) {
+        throw new CatalogueError(`in app "${app.id}", screen "${s.id}" shows top tabs "${s.topTabs}", which the app does not define`);
+      }
+      if (s.menu && !app.drawer?.length) {
+        throw new CatalogueError(`in app "${app.id}", screen "${s.id}" has a menu button but the app has no menu`);
+      }
+    }
+  }
+}
+
+function checkStart(exercise: Exercise, phone: Phone, where: string): void {
+  const { app, stack } = exercise.start;
+  if (!app) {
+    if (stack?.length) throw new CatalogueError(`${where} starts on the home screen but lists screens to open`);
+    return;
+  }
+  if (!phone.apps.some((a) => a.id === app)) throw new CatalogueError(`${where} starts in app "${app}", which is not on the phone`);
+  if (stack && stack.length === 0) throw new CatalogueError(`${where} starts in app "${app}" with no screen open`);
+  for (const screen of stack ?? []) {
+    if (!phone.app(app).screens.some((s) => s.id === screen)) {
+      throw new CatalogueError(`${where} starts on screen "${screen}", which app "${app}" does not have`);
+    }
+  }
+}
+
+function checkReachable(lesson: Lesson, phone: Phone, platform: PlatformProfile): void {
+  lesson.exercises.forEach((exercise, e) => {
+    let state = exerciseStart(exercise, phone);
+    exercise.steps.forEach((step, s) => {
+      if (reached(state, step.goal)) return; // already there: the coach skips the step
+      const path = solve(state, step.goal, phone, platform);
+      if (!path) {
+        throw new CatalogueError(
+          `lesson "${lesson.id}", exercise ${e + 1}, step ${s + 1} cannot be reached on ${platform.label} ` +
+            `(goal ${JSON.stringify(step.goal)})`,
+        );
+      }
+      for (const move of path) state = apply(state, move.action, phone);
+    });
+  });
+}
+
+export function makeCatalogue(
+  { apps, lessons }: { apps: readonly App[]; lessons: readonly Lesson[] },
+  { platforms = [] }: { platforms?: readonly PlatformProfile[] } = {},
+): Catalogue {
+  checkApps(apps);
+  const phone = makePhone(apps);
+  const index = new Map<string, number>();
+
+  lessons.forEach((lesson, i) => {
+    if (index.has(lesson.id)) throw new CatalogueError(`two lessons have the id "${lesson.id}"`);
+    index.set(lesson.id, i);
+    lesson.exercises.forEach((exercise, e) => checkStart(exercise, phone, `lesson "${lesson.id}", exercise ${e + 1}`));
+    for (const platform of platforms) checkReachable(lesson, phone, platform);
+  });
+
+  return {
+    phone,
+    lessons,
+    lesson: (id) => {
+      const i = index.get(id);
+      return i === undefined ? undefined : lessons[i];
+    },
+    next: (id) => {
+      const i = index.get(id);
+      return i === undefined ? undefined : lessons[i + 1];
+    },
   };
-  return raw.replace(/\{(\w+)\}/g, (whole, key: string) => values[key] ?? whole);
+}
+
+/** The apps and lessons that ship with tapwise (checked by the tests, not at start-up). */
+export function builtInCatalogue(): Catalogue {
+  return makeCatalogue({ apps: APPS, lessons: LESSONS });
 }
