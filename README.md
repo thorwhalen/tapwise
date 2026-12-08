@@ -10,7 +10,7 @@ The app itself sends nothing: no account, no tracking, no analytics. Progress st
 
 Each lesson asks for one thing at a time, on simulated screens that look like real apps ("Open the menu and go to Settings, then come back"). If the learner is stuck, help comes in steps: a hint in words, then a ring around the place to touch, then an animated finger that shows the move, until they do it themselves. Help rises when they ask for it, after two moves that do not help, or after a long pause. Nothing on the practice phone is a dead end.
 
-The practice phone follows iPhone conventions by default and Android conventions on Android phones (or by choice in Settings): back swipes from one or both edges, the ⋯ or ⋮ "more" button, the back arrow.
+The practice phone follows iPhone conventions by default and Android conventions on Android phones (or by choice in Settings): back swipes from one or both edges, the ⋯ or ⋮ "more" button, the back arrow. For Android phones with three buttons at the bottom (Back, Home, recent apps), Settings offers that style too, and the lessons teach those buttons instead of swipes.
 
 ## Develop
 

@@ -9,7 +9,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Check, Lightbulb, X } from 'lucide-preact';
 import { SimPhone, type MissReason } from '../sim/SimPhone';
-import { apply, movesFrom, reached, solve, type Move, type Phone, type SimState } from '../sim/state';
+import { apply, movesFrom, reached, solve, systemBackMove, type Move, type Phone, type SimState } from '../sim/state';
 import { exerciseStart, type Catalogue } from '../lessons/catalogue';
 import { say } from '../lessons/say';
 import type { Lesson } from '../lessons/schema';
@@ -141,7 +141,7 @@ export function Practice({ catalogue, lesson, platform, onFinish, onStop, onOpen
     const onSystemBack = (e: Event) => {
       e.preventDefault();
       if (status !== 'doing') return;
-      const back = movesFrom(sim, phone, platform).find((m) => m.gesture === 'edge-back');
+      const back = systemBackMove(movesFrom(sim, phone, platform));
       if (back) onMove(back);
       else onMiss('nothing-there');
     };

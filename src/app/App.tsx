@@ -74,6 +74,7 @@ export function App({ catalogue, store, userAgent, installed }: AppProps) {
   return (
     <Home
       lessons={catalogue.lessons}
+      platform={platform}
       done={done}
       installed={installed}
       onOpenLesson={(id) => navigate({ name: 'lesson', id })}

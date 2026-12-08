@@ -7,8 +7,10 @@
  * from the phone itself (see `solve` in `sim/state.ts`), so hints and demonstrations always start
  * from wherever the learner actually is, even after a detour.
  *
- * Text may be one string, or one per platform. `{name}` placeholders are filled from the platform
- * profile: {backSwipe}, {homeSwipe}, {homeBar}, {more}, {phone}.
+ * Text may be one string, or one per platform family (`ios`, `android`), optionally with a text for
+ * one profile that differs from its family's (`'android-buttons'`: a phone with three buttons
+ * needs no swipe). `{name}` placeholders are filled from the platform profile: {backSwipe},
+ * {homeSwipe}, {homeBar}, {more}, {phone}.
  *
  * As with the app schema, the Zod schema is the source of truth for the types and is used by the
  * tests only, so it never reaches the shipped bundle.
@@ -17,7 +19,7 @@ import { z } from 'zod';
 
 const id = z.string().regex(/^[a-z0-9-]+$/);
 
-export const TextSchema = z.union([z.string(), z.object({ ios: z.string(), android: z.string() })]);
+export const TextSchema = z.union([z.string(), z.object({ ios: z.string(), android: z.string() }).catchall(z.string())]);
 
 export const GoalSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('at'), app: id.nullable(), screen: id.optional() }),
@@ -45,7 +47,7 @@ export const LessonSchema = z.object({
   id,
   title: z.string(),
   /** one line for the lesson list */
-  summary: z.string(),
+  summary: TextSchema,
   exercises: z.array(ExerciseSchema).min(1),
 });
 

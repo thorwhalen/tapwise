@@ -18,7 +18,7 @@ Each seam is a boundary where a later version adds something without changing wh
 
 | Seam | Today | Next |
 |---|---|---|
-| Platform conventions (`PlatformProfile`) | iPhone, and Android with gesture navigation | Android with three buttons at the bottom; tablets |
+| Platform conventions (`PlatformProfile`: looks, gesture reading, the phone's own navigation through `nav` and `systemMoves`) | iPhone; Android with gesture navigation; Android with three buttons at the bottom | tablets; a new kind of system navigation is a new `nav` value drawn by `SimPhone`'s `SystemNavArea` |
 | Gesture tolerances (`GestureConfig`) | generous defaults for slow, unsteady hands | per-learner tuning in Settings |
 | Content (`Catalogue`: apps and lessons as data, given to the app by `main.tsx`; Zod schemas used by the tests) | the built-in catalogue | lesson packs loaded from files (validate with the schemas, then `makeCatalogue`); other languages |
 | Storage (`KeyValueStore`) | localStorage, falling back to memory | native preferences in the app shells; sync |

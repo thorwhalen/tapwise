@@ -4,10 +4,14 @@
  */
 import { Check, Download, Settings as SettingsIcon, Smartphone } from 'lucide-preact';
 import type { Lesson } from '../lessons/schema';
+import { say } from '../lessons/say';
+import type { PlatformProfile } from '../platform/profiles';
 import { CONFIG } from './config';
 
 export interface HomeProps {
   lessons: readonly Lesson[];
+  /** the phone the lessons are worded for */
+  platform: PlatformProfile;
   done: readonly string[];
   onOpenLesson: (id: string) => void;
   onOpenSettings: () => void;
@@ -15,7 +19,7 @@ export interface HomeProps {
   installed: boolean;
 }
 
-export function Home({ lessons, done, onOpenLesson, onOpenSettings, installed }: HomeProps) {
+export function Home({ lessons, platform, done, onOpenLesson, onOpenSettings, installed }: HomeProps) {
   const nextUp = lessons.find((l) => !done.includes(l.id)) ?? lessons[0];
   const started = done.length > 0;
   const allDone = lessons.every((l) => done.includes(l.id));
@@ -44,7 +48,7 @@ export function Home({ lessons, done, onOpenLesson, onOpenSettings, installed }:
                 <button class="lesson" type="button" onClick={() => onOpenLesson(l.id)} data-testid={`lesson-${l.id}`}>
                   <span class="lesson-text">
                     <span class="lesson-title">{l.title}</span>
-                    <span class="lesson-summary">{l.summary}</span>
+                    <span class="lesson-summary">{say(l.summary, platform)}</span>
                   </span>
                   {finished && (
                     <span class="lesson-done">

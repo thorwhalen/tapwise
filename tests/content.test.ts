@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 import { APPS } from '../src/sim/apps';
 import { AppSchema } from '../src/sim/schema';
-import { apply, makePhone, movesFrom, openAt, HOME, reached, solve, type Goal, type SimState } from '../src/sim/state';
+import { apply, makePhone, movesFrom, openAt, HOME, reached, solve, systemBackMove, type Goal, type SimState } from '../src/sim/state';
 import { LESSONS } from '../src/lessons/builtin';
 import { say } from '../src/lessons/say';
 import { makeCatalogue } from '../src/lessons/catalogue';
@@ -102,5 +102,51 @@ describe('the practice phone', () => {
 
   it('cannot reach a screen that does not exist', () => {
     expect(solve(HOME, { kind: 'at', app: 'music', screen: 'nowhere' }, phone, ios, { maxDepth: 4 })).toBeNull();
+  });
+});
+
+describe('a phone with three buttons', () => {
+  const buttons = PLATFORMS['android-buttons'];
+  const inChat = openAt('messages', 'inbox', 'chat-sam');
+
+  it('goes back and home with taps on its own buttons, and offers no swipes for them', () => {
+    const moves = movesFrom(inChat, phone, buttons);
+    expect(moves.find((m) => m.key === 'nav:back')).toMatchObject({ gesture: 'tap', action: { type: 'back' } });
+    expect(moves.find((m) => m.key === 'nav:home')).toMatchObject({ gesture: 'tap', action: { type: 'home' } });
+    expect(moves.some((m) => m.gesture === 'edge-back' || m.gesture === 'home-swipe')).toBe(false);
+  });
+
+  it('closes an open menu with Back, and leaves the app from its first screen', () => {
+    const menuOpen = { ...inChat, overlay: 'more' as const };
+    expect(systemBackMove(movesFrom(menuOpen, phone, buttons))?.action).toEqual({ type: 'close' });
+    const root = openAt('messages', 'inbox');
+    expect(apply(root, systemBackMove(movesFrom(root, phone, buttons))!.action, phone).app).toBeNull();
+  });
+
+  it('reads swipes from the edges as ordinary swipes', () => {
+    const swipe = (edge: 'left' | 'bottom', dir: 'right' | 'up') => ({ kind: 'swipe', at: { x: 0, y: 0, t: 0 }, dir, distance: 100, edge }) as const;
+    expect(buttons.interpret(swipe('left', 'right'))).toBe('swipe-right');
+    expect(buttons.interpret(swipe('bottom', 'up'))).toBe('swipe-up');
+  });
+
+  it('never tells the learner to swipe from an edge or the bottom', () => {
+    for (const lesson of LESSONS) {
+      const texts = [lesson.summary, ...lesson.exercises.flatMap((e) => e.steps.flatMap((s) => [s.say, ...s.hints]))];
+      for (const t of texts) expect(say(t, buttons)).not.toMatch(/\bedge\b|slide (it )?up from|slide up towards/i);
+    }
+  });
+
+  it('a system Back maps to the back swipe on gesture phones', () => {
+    expect(systemBackMove(movesFrom(inChat, phone, PLATFORMS.ios))?.key).toBe('@edge');
+  });
+});
+
+describe('lesson texts', () => {
+  it('name only platform families and profiles', () => {
+    const allowed = new Set<string>(['ios', 'android', ...Object.keys(PLATFORMS)]);
+    for (const lesson of LESSONS) {
+      const texts = [lesson.summary, ...lesson.exercises.flatMap((e) => e.steps.flatMap((s) => [s.say, ...s.hints]))];
+      for (const t of texts) if (typeof t !== 'string') for (const k of Object.keys(t)) expect(allowed.has(k), k).toBe(true);
+    }
   });
 });

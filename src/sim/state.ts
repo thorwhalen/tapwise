@@ -13,7 +13,7 @@
  * - `solve(state, goal)` finds the shortest sequence of moves that reaches a goal (breadth-first).
  */
 import type { App, Screen } from './schema';
-import type { MoveGesture, PlatformProfile } from '../platform/profiles';
+import { SYSTEM_KEYS, type MoveGesture, type PlatformProfile } from '../platform/profiles';
 
 export interface SimState {
   /** the open app, or null on the home screen */
@@ -127,6 +127,16 @@ export function currentScreen(state: SimState, phone: Phone): Screen | null {
   return state.app && top ? phone.screen(state.app, top) : null;
 }
 
+/**
+ * The move the phone's own Back does here (a back swipe, or the Back button at the bottom), if
+ * any: what a real phone's Back button maps to while practising.
+ */
+export function systemBackMove(moves: readonly Move[]): Move | undefined {
+  return moves.find(
+    (m) => (m.key === SYSTEM_KEYS.edge || m.key === SYSTEM_KEYS.backButton) && (m.action.type === 'back' || m.action.type === 'close'),
+  );
+}
+
 /** Every gesture that does something in this state. */
 export function movesFrom(state: SimState, phone: Phone, platform: PlatformProfile): Move[] {
   if (!state.app) {
@@ -134,7 +144,10 @@ export function movesFrom(state: SimState, phone: Phone, platform: PlatformProfi
   }
   const app = phone.app(state.app);
   const screen = currentScreen(state, phone)!;
-  const moves: Move[] = [{ gesture: 'home-swipe', key: '@home', action: { type: 'home' } }];
+  const canGoBack = state.stack.length > 1;
+  const moves: Move[] = platform
+    .systemMoves({ inApp: true, canGoBack, overlay: state.overlay !== null })
+    .map((m) => ({ gesture: m.gesture, key: m.key, action: { type: m.does } }));
 
   if (state.overlay === 'drawer') {
     for (const link of app.drawer ?? []) {
@@ -152,10 +165,6 @@ export function movesFrom(state: SimState, phone: Phone, platform: PlatformProfi
     return moves;
   }
 
-  const canGoBack = state.stack.length > 1;
-  if (canGoBack || platform.backAtRootGoesHome) {
-    moves.push({ gesture: 'edge-back', key: '@edge', action: { type: 'back' } });
-  }
   if (canGoBack && screen.back !== 'hidden') {
     moves.push({ gesture: 'tap', key: 'back', action: { type: 'back' } });
   }
