@@ -3,6 +3,7 @@
  */
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { Catalogue } from '../lessons/catalogue';
+import { say } from '../lessons/say';
 import { PLATFORMS } from '../platform/profiles';
 import type { KeyValueStore } from '../store/kv';
 import { loadDone, loadSettings, markDone, resetDone, saveSettings, type Settings } from '../store/settings';
@@ -38,8 +39,8 @@ export function App({ catalogue, store, userAgent, installed }: AppProps) {
 
   useEffect(() => {
     if (route.name === 'lesson' && !lesson) navigate({ name: 'home' }, { replace: true });
-    document.title = lesson ? `${lesson.title} · ${TITLE}` : route.name === 'settings' ? `Settings · ${TITLE}` : TITLE;
-  }, [route, lesson]);
+    document.title = lesson ? `${say(lesson.title, platform)} · ${TITLE}` : route.name === 'settings' ? `Settings · ${TITLE}` : TITLE;
+  }, [route, lesson, platform]);
 
   if (route.name === 'lesson' && lesson) {
     return (

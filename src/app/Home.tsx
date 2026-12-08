@@ -34,7 +34,7 @@ export function Home({ lessons, platform, done, onOpenLesson, onOpenSettings, in
         </div>
         <p class="lead">Practise using a phone, safely. It is all pretend: nothing can break.</p>
         <button class="button button-primary button-big" type="button" onClick={() => onOpenLesson(nextUp.id)}>
-          {allDone ? 'Practise again' : started ? `Continue: ${nextUp.title}` : 'Start practising'}
+          {allDone ? 'Practise again' : started ? `Continue: ${say(nextUp.title, platform)}` : 'Start practising'}
         </button>
       </header>
 
@@ -47,7 +47,7 @@ export function Home({ lessons, platform, done, onOpenLesson, onOpenSettings, in
               <li key={l.id}>
                 <button class="lesson" type="button" onClick={() => onOpenLesson(l.id)} data-testid={`lesson-${l.id}`}>
                   <span class="lesson-text">
-                    <span class="lesson-title">{l.title}</span>
+                    <span class="lesson-title">{say(l.title, platform)}</span>
                     <span class="lesson-summary">{say(l.summary, platform)}</span>
                   </span>
                   {finished && (

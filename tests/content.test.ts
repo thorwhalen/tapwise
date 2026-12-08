@@ -131,9 +131,21 @@ describe('a phone with three buttons', () => {
 
   it('never tells the learner to swipe from an edge or the bottom', () => {
     for (const lesson of LESSONS) {
-      const texts = [lesson.summary, ...lesson.exercises.flatMap((e) => e.steps.flatMap((s) => [s.say, ...s.hints]))];
-      for (const t of texts) expect(say(t, buttons)).not.toMatch(/\bedge\b|slide (it )?up from|slide up towards/i);
+      const texts = [lesson.title, lesson.summary, ...lesson.exercises.flatMap((e) => e.steps.flatMap((s) => [s.say, ...s.hints]))];
+      for (const t of texts) expect(say(t, buttons)).not.toMatch(/\bedge\b|slide (it )?up from|slide up towards|without a button|no Back button$/i);
     }
+  });
+
+  it('shows the Back button on the screen before the one at the bottom, where both work', () => {
+    for (const p of Object.values(PLATFORMS)) {
+      expect(solve(inChat, { kind: 'at', app: 'messages', screen: 'inbox' }, phone, p)?.[0].key, p.id).toBe('back');
+    }
+  });
+
+  it('on an Android phone, a back swipe closes an open menu, as Back does', () => {
+    const menuOpen = { ...inChat, overlay: 'more' as const };
+    expect(systemBackMove(movesFrom(menuOpen, phone, PLATFORMS.android))?.action).toEqual({ type: 'close' });
+    expect(systemBackMove(movesFrom(menuOpen, phone, PLATFORMS.ios))).toBeUndefined();
   });
 
   it('a system Back maps to the back swipe on gesture phones', () => {
@@ -143,10 +155,18 @@ describe('a phone with three buttons', () => {
 
 describe('lesson texts', () => {
   it('name only platform families and profiles', () => {
-    const allowed = new Set<string>(['ios', 'android', ...Object.keys(PLATFORMS)]);
+    const allowed = new Set<string>(['ios', 'android', 'gestures', 'buttons', ...Object.keys(PLATFORMS)]);
     for (const lesson of LESSONS) {
-      const texts = [lesson.summary, ...lesson.exercises.flatMap((e) => e.steps.flatMap((s) => [s.say, ...s.hints]))];
+      const texts = [lesson.title, lesson.summary, ...lesson.exercises.flatMap((e) => e.steps.flatMap((s) => [s.say, ...s.hints]))];
       for (const t of texts) if (typeof t !== 'string') for (const k of Object.keys(t)) expect(allowed.has(k), k).toBe(true);
     }
+  });
+});
+
+describe('the text schema', () => {
+  it('refuses a variant key it does not know, such as a typo', async () => {
+    const { TextSchema } = await import('../src/lessons/schema');
+    expect(() => TextSchema.parse({ ios: 'a', android: 'b', buttons: 'c' })).not.toThrow();
+    expect(() => TextSchema.parse({ ios: 'a', android: 'b', 'andriod-buttons': 'c' })).toThrow();
   });
 });

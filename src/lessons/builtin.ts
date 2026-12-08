@@ -69,11 +69,15 @@ export const LESSONS: readonly Lesson[] = Object.freeze([
   },
   {
     id: 'back-swipe',
-    title: 'Go back with no Back button',
+    title: {
+      ios: 'Go back with no Back button',
+      android: 'Go back with no Back button',
+      buttons: 'Go back with the phone\'s own Back button',
+    },
     summary: {
       ios: 'Slide in from the edge when there is no button.',
       android: 'Slide in from the edge when there is no button.',
-      'android-buttons': 'Use the Back button at the bottom when the screen has none.',
+      buttons: 'Use the Back button at the bottom when the screen has none.',
     },
     exercises: [
       {
@@ -86,12 +90,12 @@ export const LESSONS: readonly Lesson[] = Object.freeze([
               {
                 ios: 'Start right at the edge of the practice phone, not in the middle.',
                 android: 'Start right at the edge of the practice phone, not in the middle.',
-                'android-buttons': 'The phone has its own Back button, at the very bottom, below the app.',
+                buttons: 'The phone has its own Back button, at the very bottom, below the app.',
               },
               {
                 ios: 'Keep your finger on the glass while you slide, and lift it after the middle.',
                 android: 'Keep your finger on the glass while you slide, and lift it after the middle.',
-                'android-buttons': 'It is the triangle pointing left ◀, at the bottom left.',
+                buttons: 'It is the triangle pointing left ◀, at the bottom left.',
               },
             ],
           },
@@ -106,7 +110,7 @@ export const LESSONS: readonly Lesson[] = Object.freeze([
             hints: ['Tap the line that says Garden.'],
           },
           {
-            say: 'Now go back to the albums, without a button.',
+            say: { ios: 'Now go back to the albums, without a button.', android: 'Now go back to the albums, without a button.', buttons: 'Now go back to the albums, with the Back button at the bottom.' },
             goal: { kind: 'at', app: 'photos', screen: 'albums' },
             hints: ['As before: {backSwipe}.'],
           },
@@ -181,7 +185,7 @@ export const LESSONS: readonly Lesson[] = Object.freeze([
               {
                 ios: 'The Back button is at the top left. Sliding in from the left edge works too.',
                 android: 'The Back button is at the top left. Sliding in from the left edge works too.',
-                'android-buttons': 'The Back button is at the top left. The one at the bottom of the phone works too.',
+                buttons: 'The Back button is at the top left. The one at the bottom of the phone works too.',
               },
             ],
           },
@@ -198,9 +202,19 @@ export const LESSONS: readonly Lesson[] = Object.freeze([
         start: { app: 'music', stack: ['listen'] },
         steps: [
           {
-            say: 'The buttons along the bottom are called tabs. Tap Search to go to the search page.',
+            say: {
+              ios: 'The buttons along the bottom are called tabs. Tap Search to go to the search page.',
+              android: 'The buttons along the bottom are called tabs. Tap Search to go to the search page.',
+              buttons: 'The buttons along the bottom of the app are called tabs. Tap Search to go to the search page.',
+            },
             goal: { kind: 'at', app: 'music', screen: 'search' },
-            hints: ['Look at the very bottom of the practice phone: Listen, Search, Library.'],
+            hints: [
+              {
+                ios: 'Look at the very bottom of the practice phone: Listen, Search, Library.',
+                android: 'Look at the very bottom of the practice phone: Listen, Search, Library.',
+                buttons: 'Look just above the phone\'s own buttons: Listen, Search, Library.',
+              },
+            ],
           },
           {
             say: 'Now go to your Library.',
@@ -339,12 +353,12 @@ export const LESSONS: readonly Lesson[] = Object.freeze([
               {
                 ios: 'The home screen is where all the app icons are. There is no Home button on the screen: you slide up from {homeBar}.',
                 android: 'The home screen is where all the app icons are. There is no Home button on the screen: you slide up from {homeBar}.',
-                'android-buttons': 'The home screen is where all the app icons are. The Home button is in the middle of {homeBar}.',
+                buttons: 'The home screen is where all the app icons are. The Home button is in the middle of {homeBar}.',
               },
               {
                 ios: 'Start on {homeBar}, at the very bottom, and slide up towards the middle.',
                 android: 'Start on {homeBar}, at the very bottom, and slide up towards the middle.',
-                'android-buttons': 'Tap the circle in the middle of {homeBar}.',
+                buttons: 'Tap the circle in the middle of {homeBar}.',
               },
             ],
           },

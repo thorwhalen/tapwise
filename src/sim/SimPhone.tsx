@@ -173,30 +173,32 @@ function HomeScreen({ apps }: { apps: readonly App[] }) {
 
 /** The phone's own navigation, as the profile draws it. */
 function SystemNavArea({ platform }: { platform: PlatformProfile }) {
-  if (platform.nav === 'buttons') {
-    return (
-      <div class="sim-navbar">
-        <span class="sim-nav-button" data-key={SYSTEM_KEYS.backButton} role="img" aria-label="Back">
-          <span class="sim-nav-back" />
-        </span>
-        <span class="sim-nav-button" data-key={SYSTEM_KEYS.homeButton} role="img" aria-label="Home">
-          <span class="sim-nav-home" />
-        </span>
-        <span class="sim-nav-button" role="img" aria-label="Recent apps">
-          <span class="sim-nav-recents" />
-        </span>
-      </div>
-    );
+  switch (platform.nav) {
+    case 'buttons':
+      return (
+        <div class="sim-navbar">
+          <span class="sim-nav-button" data-key={SYSTEM_KEYS.backButton} role="img" aria-label="Back">
+            <span class="sim-nav-back" />
+          </span>
+          <span class="sim-nav-button" data-key={SYSTEM_KEYS.homeButton} role="img" aria-label="Home">
+            <span class="sim-nav-home" />
+          </span>
+          <span class="sim-nav-button" role="img" aria-label="Recent apps">
+            <span class="sim-nav-recents" />
+          </span>
+        </div>
+      );
+    case 'gestures':
+      return (
+        <>
+          <div class="sim-zone sim-edge-left" data-zone={SYSTEM_KEYS.edge} />
+          <div class="sim-zone sim-edge-right" data-zone={SYSTEM_KEYS.edge} />
+          <div class="sim-homebar" data-zone={SYSTEM_KEYS.homeBar}>
+            <span class="sim-homebar-line" />
+          </div>
+        </>
+      );
   }
-  return (
-    <>
-      <div class="sim-zone sim-edge-left" data-zone={SYSTEM_KEYS.edge} />
-      <div class="sim-zone sim-edge-right" data-zone={SYSTEM_KEYS.edge} />
-      <div class="sim-homebar" data-zone={SYSTEM_KEYS.homeBar}>
-        <span class="sim-homebar-line" />
-      </div>
-    </>
-  );
 }
 
 function AppIcon({ app }: { app: App }) {
@@ -348,7 +350,7 @@ function targetOf(root: HTMLElement, move: Move, platform: PlatformProfile): { b
   const oy = phone.top + root.clientTop;
   const rel = (r: DOMRect): Box => ({ x: r.left - ox, y: r.top - oy, w: r.width, h: r.height });
   if (move.key === SYSTEM_KEYS.edge) {
-    const edge = root.querySelector<HTMLElement>(platform.backSwipes[0].edge === 'left' ? '.sim-edge-left' : '.sim-edge-right');
+    const edge = root.querySelector<HTMLElement>(platform.backSwipes[0]?.edge === 'right' ? '.sim-edge-right' : '.sim-edge-left');
     return edge ? { box: rel(edge.getBoundingClientRect()), gesture: move.gesture } : null;
   }
   if (move.key === SYSTEM_KEYS.homeBar) {

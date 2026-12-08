@@ -88,11 +88,15 @@ export interface PlatformProfile {
 }
 
 /** A phone with a home bar: swipe up from it to go home, swipe in from an edge to go back. */
-function gestureNav({ backAtRootGoesHome }: { backAtRootGoesHome: boolean }) {
+function gestureNav({ backAtRootGoesHome, backClosesMenus }: { backAtRootGoesHome: boolean; backClosesMenus: boolean }) {
   return ({ inApp, canGoBack, overlay }: SystemContext): SystemMove[] => {
     if (!inApp) return [];
     const moves: SystemMove[] = [{ gesture: 'home-swipe', key: SYSTEM_KEYS.homeBar, does: 'home' }];
-    if (!overlay && (canGoBack || backAtRootGoesHome)) moves.push({ gesture: 'edge-back', key: SYSTEM_KEYS.edge, does: 'back' });
+    if (overlay) {
+      if (backClosesMenus) moves.push({ gesture: 'edge-back', key: SYSTEM_KEYS.edge, does: 'close' });
+    } else if (canGoBack || backAtRootGoesHome) {
+      moves.push({ gesture: 'edge-back', key: SYSTEM_KEYS.edge, does: 'back' });
+    }
     return moves;
   };
 }
@@ -140,7 +144,7 @@ export const PLATFORMS: Readonly<Record<PlatformId, PlatformProfile>> = Object.f
     backName: 'Back',
     backSwipes: iosBackSwipes,
     nav: 'gestures',
-    systemMoves: gestureNav({ backAtRootGoesHome: false }),
+    systemMoves: gestureNav({ backAtRootGoesHome: false, backClosesMenus: false }),
     interpret: interpreter(iosBackSwipes),
     words: {
       backSwipe: 'put your finger on the very left edge of the practice phone and slide it to the right',
@@ -158,7 +162,7 @@ export const PLATFORMS: Readonly<Record<PlatformId, PlatformProfile>> = Object.f
     backName: 'Back',
     backSwipes: androidBackSwipes,
     nav: 'gestures',
-    systemMoves: gestureNav({ backAtRootGoesHome: true }),
+    systemMoves: gestureNav({ backAtRootGoesHome: true, backClosesMenus: true }),
     interpret: interpreter(androidBackSwipes),
     words: {
       backSwipe: 'put your finger on the very left or right edge of the practice phone and slide it towards the middle',
