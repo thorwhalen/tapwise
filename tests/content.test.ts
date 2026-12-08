@@ -132,7 +132,7 @@ describe('a phone with three buttons', () => {
   it('never tells the learner to swipe from an edge or the bottom', () => {
     for (const lesson of LESSONS) {
       const texts = [lesson.title, lesson.summary, ...lesson.exercises.flatMap((e) => e.steps.flatMap((s) => [s.say, ...s.hints]))];
-      for (const t of texts) expect(say(t, buttons)).not.toMatch(/\bedge\b|slide (it )?up from|slide up towards|without a button|no Back button$/i);
+      for (const t of texts) expect(say(t, buttons)).not.toMatch(/\bedge\b|slide (it )?up from|slide up towards|without a button|no Back button(?! on the screen)/i);
     }
   });
 
