@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">tapwise</string>
+    <string name="title_activity_main">tapwise</string>
+    <string name="package_name">app.tapwise</string>
+    <string name="custom_url_scheme">app.tapwise</string>
+</resources>

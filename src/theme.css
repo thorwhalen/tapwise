@@ -1,0 +1,91 @@
+/* Design tokens (see DESIGN.md): warm neutrals, a friendly humanist sans, sparse colour. This file
+   holds the full set; design-overrides.json lists the values changed for contrast and shape (darker
+   text, borders and primary; larger radius). Change a value here and there together.
+   Modes: :root is light; dark comes from prefers-color-scheme in styles.css (and `.dark` here).
+   Fonts are self-hosted (@fontsource/figtree); icons are lucide.
+*/
+:root {
+  --radius: 16px;
+  --border-width: 2px;
+  --shadow: 0 1px 2px rgb(60 50 30 / .06);
+  --font-sans: "Figtree", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Figtree", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --heading-weight: 800;
+  --tracking-heading: -0.015em;
+  --background: #fbfaf7;
+  --foreground: #1f1d1a;
+  --card: #ffffff;
+  --card-foreground: #1f1d1a;
+  --popover: #ffffff;
+  --popover-foreground: #1f1d1a;
+  --primary: #0b5e57;
+  --primary-foreground: #ffffff;
+  --secondary: #f1efe9;
+  --secondary-foreground: #1f1d1a;
+  --muted: #f1efe9;
+  --muted-foreground: #4a4740;
+  --accent: #f1efe9;
+  --accent-foreground: #1f1d1a;
+  --destructive: #c4372f;
+  --destructive-foreground: #ffffff;
+  --border: #8a8478;
+  --input: #8a8478;
+  --ring: #0b5e57;
+  --brand: #b45309;
+  --brand-foreground: #ffffff;
+  --chart-1: #0b5e57;
+  --chart-2: #b45309;
+  --chart-3: #4a4740;
+  --chart-4: #c4372f;
+  --chart-5: #8a8478;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #1f1d1a;
+  --sidebar-primary: #0b5e57;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f1efe9;
+  --sidebar-accent-foreground: #1f1d1a;
+  --sidebar-border: #8a8478;
+  --sidebar-ring: #0b5e57;
+}
+.dark {
+  --background: #191918;
+  --foreground: #f4f2ec;
+  --card: #202020;
+  --card-foreground: #f4f2ec;
+  --popover: #202020;
+  --popover-foreground: #f4f2ec;
+  --primary: #4fb8ad;
+  --primary-foreground: #0d1716;
+  --secondary: #2b2a28;
+  --secondary-foreground: #f4f2ec;
+  --muted: #2b2a28;
+  --muted-foreground: #c9c6be;
+  --accent: #2b2a28;
+  --accent-foreground: #f4f2ec;
+  --destructive: #f0736a;
+  --destructive-foreground: #111111;
+  --border: #7a776f;
+  --input: #7a776f;
+  --ring: #4fb8ad;
+  --brand: #f0a14a;
+  --brand-foreground: #1a1206;
+  --chart-1: #4fb8ad;
+  --chart-2: #f0a14a;
+  --chart-3: #c9c6be;
+  --chart-4: #f0736a;
+  --chart-5: #7a776f;
+  --sidebar: #202020;
+  --sidebar-foreground: #f4f2ec;
+  --sidebar-primary: #4fb8ad;
+  --sidebar-primary-foreground: #0d1716;
+  --sidebar-accent: #2b2a28;
+  --sidebar-accent-foreground: #f4f2ec;
+  --sidebar-border: #7a776f;
+  --sidebar-ring: #4fb8ad;
+}
+@layer base {
+  body { background: var(--background); color: var(--foreground); font-family: var(--font-sans); }
+  h1, h2, h3, h4 { font-family: var(--font-heading); font-weight: var(--heading-weight); letter-spacing: var(--tracking-heading); }
+  code, kbd, pre { font-family: var(--font-mono); }
+}

@@ -1,0 +1,47 @@
+/**
+ * The learner's settings and progress, read and written through a `KeyValueStore`.
+ */
+import type { KeyValueStore } from './kv';
+import { detectPlatform, isPlatformId, type PlatformId } from '../platform/profiles';
+
+export const TEXT_SIZES = ['large', 'larger', 'largest'] as const;
+export type TextSize = (typeof TEXT_SIZES)[number];
+
+export interface Settings {
+  platform: PlatformId;
+  textSize: TextSize;
+}
+
+export function defaultSettings(userAgent: string): Settings {
+  return { platform: detectPlatform(userAgent), textSize: 'large' };
+}
+
+export function loadSettings(store: KeyValueStore, userAgent: string): Settings {
+  const saved = store.get<Partial<Settings>>('settings') ?? {};
+  const defaults = defaultSettings(userAgent);
+  return {
+    platform: isPlatformId(saved.platform) ? saved.platform : defaults.platform,
+    textSize: TEXT_SIZES.includes(saved.textSize as TextSize) ? (saved.textSize as TextSize) : defaults.textSize,
+  };
+}
+
+export function saveSettings(store: KeyValueStore, settings: Settings): void {
+  store.set('settings', settings);
+}
+
+/** Ids of the lessons finished at least once. */
+export function loadDone(store: KeyValueStore): string[] {
+  const saved = store.get<unknown>('done');
+  return Array.isArray(saved) ? saved.filter((x): x is string => typeof x === 'string') : [];
+}
+
+export function markDone(store: KeyValueStore, lessonId: string): string[] {
+  const done = loadDone(store);
+  const next = done.includes(lessonId) ? done : [...done, lessonId];
+  store.set('done', next);
+  return next;
+}
+
+export function resetDone(store: KeyValueStore): void {
+  store.delete('done');
+}
