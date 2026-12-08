@@ -24,6 +24,8 @@ export const CONTENT_SECURITY_POLICY = [
   "style-src 'self'",
   "font-src 'self'",
   "img-src 'self' data:",
+  // the voice clips play from blob: URLs (src/voice/speaker.ts)
+  "media-src 'self' blob:",
   "manifest-src 'self'",
   "worker-src 'self'",
   "connect-src 'self'",

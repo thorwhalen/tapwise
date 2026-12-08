@@ -76,6 +76,7 @@ export function App({ catalogue, store, userAgent, installed, speaker }: AppProp
           setDone([]);
         }}
         onBack={() => leaveTo({ name: 'home' })}
+        speaker={speaker}
       />
     );
   }

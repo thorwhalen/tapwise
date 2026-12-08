@@ -301,7 +301,10 @@ export function Practice({
                     class="button button-small"
                     type="button"
                     data-testid="read-aloud"
-                    onClick={() => speaker.speak([task, note ?? help].filter(Boolean))}
+                    onClick={() => {
+                      speaker.unlock(); // inside the tap: some phones allow sound only from here
+                      speaker.speak([task, note ?? help].filter(Boolean));
+                    }}
                   >
                     <Volume2 size={20} aria-hidden /> Read aloud
                   </button>

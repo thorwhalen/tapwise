@@ -107,45 +107,50 @@ describe('the speaker', () => {
       cancel: vi.fn(),
     } as unknown as SpeechSynthesis;
     const played: number[] = [];
-    const ctx = {
-      state: 'running',
-      destination: {},
-      resume: async () => {},
-      decodeAudioData: async (d: ArrayBuffer) => ({ length: d.byteLength }),
-      createBuffer: () => ({}),
-      createBufferSource() {
-        const src = {
-          buffer: null as null | { length: number },
-          onended: null as null | (() => void),
-          connect() {},
-          start() {
-            if (src.buffer?.length) played.push(src.buffer.length);
-            setTimeout(() => src.onended?.(), 0);
-          },
-          stop() {},
-        };
-        return src;
+    const player = {
+      play: async (d: ArrayBuffer) => {
+        played.push(d.byteLength);
       },
-    } as unknown as AudioContext;
-    return { spoken, played, synth, ctx };
+      stop() {},
+      unlock() {},
+    };
+    return { spoken, played, synth, player };
   }
 
   it('plays the clip for a fixed line, and the device voice for anything else, in order', async () => {
-    const { spoken, played, synth, ctx } = fakes();
+    const { spoken, played, synth, player } = fakes();
     const clips = { get: async (t: string) => (t === 'Well done!' ? new ArrayBuffer(7) : null) };
-    const speaker = makeSpeaker({ clips, synth, makeAudioContext: () => ctx });
+    const speaker = makeSpeaker({ clips, synth, player });
     speaker.speak(['Well done!', 'Tap the three dots ⋯ now.']);
     await vi.waitFor(() => expect(spoken).toEqual(['Tap the three dots now.']));
     expect(played).toEqual([7]);
   });
 
   it('stops the old lines when new ones come', async () => {
-    const { spoken, synth, ctx } = fakes();
-    const speaker = makeSpeaker({ synth, makeAudioContext: () => ctx });
+    const { spoken, synth, player } = fakes();
+    const speaker = makeSpeaker({ synth, player });
     speaker.speak(['First line.']);
     speaker.speak(['Second line.']);
     await vi.waitFor(() => expect(spoken).toEqual(['Second line.']));
     await new Promise((r) => setTimeout(r, 80));
     expect(spoken).toEqual(['Second line.']);
+  });
+
+  it('falls back to the device voice when a clip will not play, and says why', async () => {
+    const { spoken, synth } = fakes();
+    const issues: string[] = [];
+    const player = { play: async () => Promise.reject(new Error('NotAllowedError: no touch yet')), stop() {}, unlock() {} };
+    const clips = { get: async () => new ArrayBuffer(3) };
+    const speaker = makeSpeaker({ clips, synth, player, onIssue: (m) => issues.push(m) });
+    speaker.speak(['Well done!']);
+    await vi.waitFor(() => expect(spoken).toEqual(['Well done!']));
+    expect(issues[0]).toMatch(/clip did not play \(Error: NotAllowedError/);
+  });
+
+  it('reports a sound test, voice by voice', async () => {
+    const { synth, player } = fakes();
+    const clips = { get: async (t: string) => (t === 'Well done!' ? new ArrayBuffer(7) : null) };
+    expect(await makeSpeaker({ clips, synth, player }).test('Well done!', 'Hello.')).toEqual({ recorded: 'ok', device: 'ok' });
+    expect(await makeSpeaker({ player }).test('Well done!', 'Hello.')).toEqual({ recorded: 'none', device: 'none' });
   });
 });

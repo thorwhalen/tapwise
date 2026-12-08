@@ -52,3 +52,9 @@ test('a clip is fetched once and then kept on the device', async ({ page }) => {
   await page.waitForTimeout(800);
   expect(clips.length).toBe(first);
 });
+
+test('Test sound plays both voices and says how it went', async ({ page }) => {
+  await page.goto('./#/settings');
+  await page.getByTestId('test-sound').click();
+  await expect(page.getByTestId('sound-check')).toContainText('Recorded voice: played', { timeout: 20_000 });
+});
