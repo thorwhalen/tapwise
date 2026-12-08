@@ -434,9 +434,9 @@ export const LESSONS: readonly Lesson[] = Object.freeze([
             hints: ['Start in the middle of the photo and slide it to the left, twice.'],
           },
           {
-            say: 'This photo has no Back button on the screen. Go back to the albums: {backSwipe}.',
+            say: 'Go back to the albums: {backSwipe}.',
             goal: { kind: 'at', app: 'photos', screen: 'albums' },
-            hints: ['As before: {backSwipe}.'],
+            hints: ['This photo has no Back button on the screen.', 'As before: {backSwipe}.'],
           },
         ],
       },
