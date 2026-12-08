@@ -1,6 +1,7 @@
 /**
  * The built-in lessons, in teaching order: touching first, then getting back, then the kinds of
- * navigation (tabs, menus), then going home, then a mixed challenge.
+ * navigation (tabs, menus), then going home, then practice lessons that revisit those skills in
+ * new places, then a mixed challenge.
  */
 import type { Lesson } from './schema';
 
@@ -303,7 +304,7 @@ export const LESSONS: readonly Lesson[] = Object.freeze([
             hints: ['The menu slid in from the left. Settings is one of its lines.'],
           },
           {
-            say: 'Go back to the headlines. There is no Back button: use the menu again.',
+            say: 'Go back to the headlines. There is no Back button on the screen: use the menu again.',
             goal: { kind: 'at', app: 'news', screen: 'top' },
             hints: ['Open the menu with the three lines ☰, then tap Headlines.'],
           },
@@ -392,7 +393,7 @@ export const LESSONS: readonly Lesson[] = Object.freeze([
           {
             say: 'With the menu still open, go to the home screen: {homeSwipe}.',
             goal: { kind: 'at', app: null },
-            hints: ['The way home works even when a menu is open.', 'To go home: {homeSwipe}.'],
+            hints: ['Even with the menu open, you can go home the usual way.', 'To go home: {homeSwipe}.'],
           },
         ],
       },
@@ -420,7 +421,7 @@ export const LESSONS: readonly Lesson[] = Object.freeze([
   },
   {
     id: 'back-again',
-    title: 'Going back, again and again',
+    title: 'Go back, step by step',
     summary: 'Practise going back from deeper places.',
     exercises: [
       {
@@ -429,10 +430,10 @@ export const LESSONS: readonly Lesson[] = Object.freeze([
           {
             say: 'Look at the last holiday photo, the sunset.',
             goal: { kind: 'photo', strip: 'holiday', index: 2 },
-            hints: ['Slide the photo to the left, twice.'],
+            hints: ['Start in the middle of the photo and slide it to the left, twice.'],
           },
           {
-            say: 'This screen has no Back button. Go back to the albums: {backSwipe}.',
+            say: 'This photo has no Back button on the screen. Go back to the albums: {backSwipe}.',
             goal: { kind: 'at', app: 'photos', screen: 'albums' },
             hints: ['As before: {backSwipe}.'],
           },
@@ -484,7 +485,7 @@ export const LESSONS: readonly Lesson[] = Object.freeze([
         start: { app: 'mail', stack: ['mail-inbox', 'mail-pharmacy'] },
         steps: [
           {
-            say: 'In this email, find Print.',
+            say: 'In this email, tap Print.',
             goal: { kind: 'chose', item: 'print' },
             hints: ['Print is one of the choices behind the three dots {more}.'],
           },
@@ -508,7 +509,7 @@ export const LESSONS: readonly Lesson[] = Object.freeze([
           {
             say: 'Slide to the next photo, the hills, and like it too.',
             goal: { kind: 'liked', photo: 'hills' },
-            hints: ['First slide the photo to the left, then double tap it.'],
+            hints: ['First slide the photo to the left, starting in the middle of it, then double tap it.'],
           },
         ],
       },
