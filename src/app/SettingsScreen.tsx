@@ -1,5 +1,6 @@
 /**
- * Settings: which phone the practice phone imitates, how large the text is, and starting over.
+ * Settings: which phone the practice phone imitates, how large the text is, whether instructions are
+ * read aloud by themselves, and starting over.
  */
 import { useState } from 'preact/hooks';
 import { ChevronLeft } from 'lucide-preact';
@@ -55,6 +56,21 @@ export function SettingsScreen({ settings, doneCount, onChange, onReset, onBack 
             <span>{SIZE_NAMES[size]}</span>
           </label>
         ))}
+      </fieldset>
+
+      <fieldset class="choice">
+        <legend>Voice</legend>
+        <label class="choice-option">
+          <input
+            type="checkbox"
+            name="auto-read"
+            data-testid="auto-read"
+            checked={settings.autoRead}
+            onChange={(e) => onChange({ ...settings, autoRead: (e.target as HTMLInputElement).checked })}
+          />
+          <span>Read instructions aloud by themselves</span>
+        </label>
+        <p class="small">Without this, tap “Read aloud” to hear an instruction.</p>
       </fieldset>
 
       <section class="reset">

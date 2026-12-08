@@ -32,9 +32,25 @@ The code is small and has few dependencies at run time (Preact and its icon set)
 | `src/lessons/` | the lessons, described as data |
 | `src/coach/` | the hint ladder |
 | `src/store/` | settings and progress, behind a small key-value store |
+| `src/voice/` | reading aloud: pre-rendered clips of the fixed lines, the device's own voice for anything else |
 | `src/app/` | the screens: home, practice, settings |
 
 To add a lesson, add an entry to `src/lessons/builtin.ts`: a starting place and one or more goals. The coach works out the way to each goal from the practice phone itself, so hints and demonstrations need no extra writing, and the tests check that every lesson can be finished on both kinds of phone. To add an app to the practice phone, add it to `src/sim/apps.ts`. More in [docs/architecture.md](docs/architecture.md).
+
+## Reading aloud
+
+The coach's instructions can be read aloud: with a tap on "Read aloud", or by themselves when the learner turns on *Read instructions aloud by themselves* in Settings (off by default, kept on the device). Sound starts from the first touch of a visit, as browsers require.
+
+The fixed lines (every lesson's tasks and hints on every phone, and the coach's own lines) are pre-rendered with a natural voice and shipped in `public/voice/`. A clip is fetched the first time it is spoken and then kept on the device (Cache Storage), so each is downloaded once. Any line without a clip (new or changed text not yet rendered) is spoken by the device's own voice.
+
+After changing lesson text, render the new lines on a machine with the voice key (`ELEVENLABS_API_KEY` in the environment, never in the repository) and [voxy](https://github.com/thorwhalen/voxy):
+
+```bash
+npm run voice                                  # lists the lines, renders only new ones, updates public/voice/
+python3 scripts/voice/render.py --dry-run      # what would be rendered, without rendering
+```
+
+The voice and its settings are in `scripts/voice/voice.json`; each clip's file name is a hash of its text, voice and settings, so changing either renders again.
 
 ## Apps for phones
 

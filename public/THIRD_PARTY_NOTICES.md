@@ -238,3 +238,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
+
+## Voice clips
+
+The spoken instructions in `voice/clips/` were generated with ElevenLabs text-to-speech (stock voice "Sarah"), under the ElevenLabs terms for generated audio.

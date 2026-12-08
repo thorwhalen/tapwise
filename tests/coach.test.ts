@@ -47,15 +47,16 @@ describe('settings and progress', () => {
     const store = memoryStore();
     expect(loadSettings(store, 'Mozilla/5.0 (Linux; Android 14)').platform).toBe('android');
     expect(loadSettings(store, 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0)').platform).toBe('ios');
-    saveSettings(store, { platform: 'android', textSize: 'largest' });
-    expect(loadSettings(store, 'iPhone')).toEqual({ platform: 'android', textSize: 'largest' });
+    expect(loadSettings(store, 'iPhone').autoRead).toBe(false); // reading aloud by itself is off by default
+    saveSettings(store, { platform: 'android', textSize: 'largest', autoRead: true });
+    expect(loadSettings(store, 'iPhone')).toEqual({ platform: 'android', textSize: 'largest', autoRead: true });
   });
 
   it('ignores damaged saved values', () => {
     const store = memoryStore();
-    store.set('settings', { platform: 'nokia', textSize: 3 });
+    store.set('settings', { platform: 'nokia', textSize: 3, autoRead: 'yes' });
     store.set('done', 'oops');
-    expect(loadSettings(store, 'iPhone')).toEqual({ platform: 'ios', textSize: 'large' });
+    expect(loadSettings(store, 'iPhone')).toEqual({ platform: 'ios', textSize: 'large', autoRead: false });
     expect(loadDone(store)).toEqual([]);
   });
 

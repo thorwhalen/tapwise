@@ -11,6 +11,7 @@ import { Home } from './Home';
 import { Practice } from './Practice';
 import { leaveTo, navigate, useRoute } from './route';
 import { SettingsScreen } from './SettingsScreen';
+import type { Speaker } from '../voice/speaker';
 
 export interface AppProps {
   /** the practice phone and its lessons */
@@ -18,12 +19,14 @@ export interface AppProps {
   store: KeyValueStore;
   userAgent: string;
   installed: boolean;
+  /** reads instructions aloud */
+  speaker: Speaker;
 }
 
 const TITLE = 'tapwise';
 let catalogues = 0;
 
-export function App({ catalogue, store, userAgent, installed }: AppProps) {
+export function App({ catalogue, store, userAgent, installed, speaker }: AppProps) {
   // a new catalogue (a pack loaded later) restarts an open lesson on its own phone
   const catalogueKey = useMemo(() => ++catalogues, [catalogue]);
   const route = useRoute();
@@ -54,6 +57,8 @@ export function App({ catalogue, store, userAgent, installed }: AppProps) {
         onPlace={(place) => savePlace(store, lesson.id, place)}
         onStop={() => leaveTo({ name: 'home' })}
         onOpenLesson={(id) => navigate({ name: 'lesson', id }, { replace: true })}
+        speaker={speaker}
+        autoRead={settings.autoRead}
       />
     );
   }

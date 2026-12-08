@@ -12,12 +12,19 @@ import { CONFIG } from './app/config';
 import { localStore } from './store/kv';
 import { builtInCatalogue } from './lessons/catalogue';
 import { SYSTEM_BACK_EVENT } from './app/Practice';
+import { clipLibrary } from './voice/clips';
+import { makeSpeaker, unlockOnFirstTouch } from './voice/speaker';
 
 const standalone =
   window.matchMedia?.('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
 
+// instructions are read with pre-rendered clips where there are some, else the device's voice;
+// sound is allowed from the first touch of the visit on, so reading aloud by itself works after it
+const speaker = makeSpeaker({ clips: clipLibrary() });
+unlockOnFirstTouch(speaker);
+
 render(
-  <App catalogue={builtInCatalogue()} store={localStore()} userAgent={navigator.userAgent} installed={CONFIG.native || standalone} />,
+  <App catalogue={builtInCatalogue()} store={localStore()} userAgent={navigator.userAgent} installed={CONFIG.native || standalone} speaker={speaker} />,
   document.getElementById('app')!,
 );
 

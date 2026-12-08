@@ -8,7 +8,8 @@
 //   invitation) come from package.json and the environment, never from the code;
 // - the web build gets a Content-Security-Policy: nothing leaves the device, and the browser enforces
 //   it (the native build skips it, because the native bridge injects its own script);
-// - the web build's service worker gets the exact list of files to keep, so the app opens offline.
+// - the web build's service worker gets the exact list of files to keep, so the app opens offline
+//   (all but the voice clips, which the app keeps itself on first use: see src/voice/clips.ts).
 import { readFile, writeFile, readdir, rm } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
@@ -49,6 +50,9 @@ function contentSecurityPolicy(): Plugin {
   };
 }
 
+/** pre-rendered voice clips: fetched when first spoken and kept by the app, not by the service worker */
+const VOICE_CLIPS_DIR = `voice${path.sep}clips${path.sep}`;
+
 async function listFiles(dir: string, base = dir): Promise<string[]> {
   const entries = await readdir(dir, { withFileTypes: true });
   const nested = await Promise.all(
@@ -74,7 +78,9 @@ function serviceWorker(native: boolean): Plugin {
         await rm(swPath, { force: true });
         return;
       }
-      const files = (await listFiles(outDir)).filter((f) => f !== 'sw.js' && f !== 'index.html' && !f.endsWith('.map'));
+      const files = (await listFiles(outDir)).filter(
+        (f) => f !== 'sw.js' && f !== 'index.html' && !f.endsWith('.map') && !f.startsWith(VOICE_CLIPS_DIR),
+      );
       const hash = createHash('sha256');
       for (const f of [...files, 'index.html'].sort()) hash.update(f).update(await readFile(path.join(outDir, f)));
       const buildId = hash.digest('hex').slice(0, 12);
