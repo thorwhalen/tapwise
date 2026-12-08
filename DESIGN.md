@@ -11,13 +11,13 @@
 
 ## 2. Look and feel
 
-- **Direction:** Warm notes (`warm-notes`). Warm neutrals, a friendly humanist sans, sparse colour.
-- **Chosen by:** the lead's choice for this kind, said out loud: `playful` is the kind's first pick, but saturated colour and game-like rewards read as childish to this audience and add noise around the one thing to look at. `warm-notes` is calm and adult.
+- **Direction:** "Warm notes": warm neutrals, a friendly humanist sans, sparse colour.
+- **Why:** a playful look (saturated colour, game-like rewards) is the usual choice for a learning app, but it reads as childish to this audience and adds noise around the one thing to look at. Warm notes is calm and adult.
 - **What makes it this app's and not the template's:** large type and strong contrast everywhere (body 20 px, controls at least 56 px high, foreground and borders darkened past the template's), and one signature element: the **practice phone**, a framed, rounded "phone inside the phone" with a teal border, so it is always clear which screen is pretend.
 - **Default mode:** light; dark ships too (`prefers-color-scheme`).
 
 ```yaml
-# tokens as chosen (a record): src/theme.css holds them, design-overrides.json records this app's deltas from the base direction
+# tokens as chosen (a record): src/theme.css holds the full set; design-overrides.json records the values changed for contrast and shape
 direction: warm-notes
 fonts: {heading: "Figtree", body: "Figtree", heading_weight: 800}   # self-hosted (no third-party font request)
 colour: {background: "#fbfaf7", foreground: "#1f1d1a", primary: "#0b5e57", accent: "#b45309", border: "#8a8478"}

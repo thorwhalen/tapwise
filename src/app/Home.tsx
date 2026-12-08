@@ -62,7 +62,8 @@ export function Home({ lessons, done, onOpenLesson, onOpenSettings, installed }:
 
       <footer class="home-footer">
         <p class="small">
-          tapwise {CONFIG.version} · free and open source · <a href={CONFIG.repoUrl}>source code</a>
+          tapwise {CONFIG.version} · free and open source · <a href={CONFIG.repoUrl}>source code</a> ·{' '}
+          <a href="./THIRD_PARTY_NOTICES.md">licences</a>
         </p>
       </footer>
     </main>

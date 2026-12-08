@@ -4,7 +4,7 @@ Practise using a phone, safely. tapwise is a pretend phone that teaches people w
 
 **Use it:** open the web app on a phone at <https://thorwhalen.github.io/tapwise/>. From its home page you can add it to the home screen (iPhone and Android) or download the Android app.
 
-Nothing is sent anywhere: no account, no tracking, no network calls. Progress stays on the device. After one visit it works offline.
+The app itself sends nothing: no account, no tracking, no analytics. Progress stays on the device (the web host, GitHub, sees ordinary page and download requests). After one visit it works offline.
 
 ## How it teaches
 
@@ -42,4 +42,4 @@ The same web app is wrapped as native apps with [Capacitor](https://capacitorjs.
 
 ## Licence
 
-MIT, © the tapwise contributors.
+MIT, © the tapwise contributors. The Figtree font is under the SIL Open Font License 1.1 and the Lucide icons under ISC; all third-party notices are in [public/THIRD_PARTY_NOTICES.md](public/THIRD_PARTY_NOTICES.md), which ships with the web app and the native apps.

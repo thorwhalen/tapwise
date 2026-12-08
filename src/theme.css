@@ -1,6 +1,6 @@
-/* Design tokens (see DESIGN.md): the "warm notes" direction (warm neutrals, a friendly humanist sans,
-   sparse colour) with this app's deltas from design-overrides.json applied (darker text, borders and
-   primary for contrast; larger radius). Change a value here and in design-overrides.json together.
+/* Design tokens (see DESIGN.md): warm neutrals, a friendly humanist sans, sparse colour. This file
+   holds the full set; design-overrides.json lists the values changed for contrast and shape (darker
+   text, borders and primary; larger radius). Change a value here and there together.
    Modes: :root is light; dark comes from prefers-color-scheme in styles.css (and `.dark` here).
    Fonts are self-hosted (@fontsource/figtree); icons are lucide.
 */
