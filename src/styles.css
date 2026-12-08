@@ -256,6 +256,12 @@ p { margin: 0.4em 0; }
 .sim-homebar { flex: 0 0 var(--bottom-edge, 40px); display: grid; place-items: center; touch-action: none; }
 .sim-homebar-line { width: 134px; height: 5px; border-radius: 3px; background: var(--sim-ink); }
 .sim-android .sim-homebar-line { width: 100px; height: 4px; background: #5f6368; }
+/* the phone's own navigation on a phone with three buttons */
+.sim-navbar { flex: 0 0 48px; display: flex; justify-content: space-around; align-items: stretch; background: #f1f3f4; touch-action: none; }
+.sim-nav-button { flex: 1; display: grid; place-items: center; }
+.sim-nav-back { width: 0; height: 0; border-style: solid; border-width: 9px 14px 9px 0; border-color: transparent #3c4043 transparent transparent; }
+.sim-nav-home { width: 20px; height: 20px; border-radius: 50%; border: 2.5px solid #3c4043; }
+.sim-nav-recents { width: 17px; height: 17px; border-radius: 3px; border: 2.5px solid #3c4043; }
 .sim-zone { position: absolute; top: 26px; bottom: var(--bottom-edge, 40px); width: var(--edge, 28px); z-index: 3; touch-action: none; }
 .sim-edge-left { left: 0; }
 .sim-edge-right { right: 0; }

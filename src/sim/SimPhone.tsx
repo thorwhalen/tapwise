@@ -16,7 +16,7 @@ import {
 } from 'lucide-preact';
 import { attachGestures } from '../gestures/attach';
 import { DEFAULT_GESTURE_CONFIG, type Gesture } from '../gestures/recognizer';
-import type { PlatformProfile } from '../platform/profiles';
+import { SYSTEM_KEYS, type PlatformProfile } from '../platform/profiles';
 import type { App, Block, Icon, Screen } from './schema';
 import { currentScreen, movesFrom, type Move, type Phone, type SimState } from './state';
 
@@ -86,8 +86,9 @@ export function SimPhone({ phone, platform, state, onMove, onMiss, highlight, de
       const gesture = platform.interpret(g);
       if (!gesture) return onMiss(g.kind === 'press' ? 'long-press' : 'nothing-there');
       const moves = movesFrom(state, phone, platform);
+      // the phone's own zones (the home bar, the edges) answer to their gesture wherever it starts
       if (gesture === 'edge-back' || gesture === 'home-swipe') {
-        const m = moves.find((m) => m.gesture === gesture);
+        const m = moves.find((m) => m.gesture === gesture && m.key.startsWith('@'));
         return m ? onMove(m) : onMiss('nothing-there');
       }
       for (const key of keysAt(client)) {
@@ -126,7 +127,7 @@ export function SimPhone({ phone, platform, state, onMove, onMiss, highlight, de
   return (
     <div
       ref={root}
-      class={`sim sim-${platform.id}`}
+      class={`sim sim-${platform.family} sim-nav-${platform.nav}`}
       data-testid="practice-phone"
       data-app={state.app ?? 'home'}
       data-screen={state.stack[state.stack.length - 1] ?? 'home'}
@@ -137,11 +138,7 @@ export function SimPhone({ phone, platform, state, onMove, onMiss, highlight, de
       <div class="sim-screen">
         {state.app ? <AppView phone={phone} platform={platform} state={state} /> : <HomeScreen apps={phone.apps} />}
       </div>
-      <div class="sim-zone sim-edge-left" data-zone="@edge" />
-      <div class="sim-zone sim-edge-right" data-zone="@edge" />
-      <div class="sim-homebar" data-zone="@home">
-        <span class="sim-homebar-line" />
-      </div>
+      <SystemNavArea platform={platform} />
       <div class="sim-overlay" data-overlay aria-hidden="true">
         {ripples.map((r) => (
           <span key={r.id} class="sim-ripple" style={{ left: `${r.x}px`, top: `${r.y}px` }} />
@@ -172,6 +169,36 @@ function HomeScreen({ apps }: { apps: readonly App[] }) {
       ))}
     </div>
   );
+}
+
+/** The phone's own navigation, as the profile draws it. */
+function SystemNavArea({ platform }: { platform: PlatformProfile }) {
+  switch (platform.nav) {
+    case 'buttons':
+      return (
+        <div class="sim-navbar">
+          <span class="sim-nav-button" data-key={SYSTEM_KEYS.backButton} role="img" aria-label="Back">
+            <span class="sim-nav-back" />
+          </span>
+          <span class="sim-nav-button" data-key={SYSTEM_KEYS.homeButton} role="img" aria-label="Home">
+            <span class="sim-nav-home" />
+          </span>
+          <span class="sim-nav-button" role="img" aria-label="Recent apps">
+            <span class="sim-nav-recents" />
+          </span>
+        </div>
+      );
+    case 'gestures':
+      return (
+        <>
+          <div class="sim-zone sim-edge-left" data-zone={SYSTEM_KEYS.edge} />
+          <div class="sim-zone sim-edge-right" data-zone={SYSTEM_KEYS.edge} />
+          <div class="sim-homebar" data-zone={SYSTEM_KEYS.homeBar}>
+            <span class="sim-homebar-line" />
+          </div>
+        </>
+      );
+  }
 }
 
 function AppIcon({ app }: { app: App }) {
@@ -322,11 +349,11 @@ function targetOf(root: HTMLElement, move: Move, platform: PlatformProfile): { b
   const ox = phone.left + root.clientLeft;
   const oy = phone.top + root.clientTop;
   const rel = (r: DOMRect): Box => ({ x: r.left - ox, y: r.top - oy, w: r.width, h: r.height });
-  if (move.key === '@edge') {
-    const edge = root.querySelector<HTMLElement>(platform.backSwipes[0].edge === 'left' ? '.sim-edge-left' : '.sim-edge-right');
+  if (move.key === SYSTEM_KEYS.edge) {
+    const edge = root.querySelector<HTMLElement>(platform.backSwipes[0]?.edge === 'right' ? '.sim-edge-right' : '.sim-edge-left');
     return edge ? { box: rel(edge.getBoundingClientRect()), gesture: move.gesture } : null;
   }
-  if (move.key === '@home') {
+  if (move.key === SYSTEM_KEYS.homeBar) {
     const bar = root.querySelector<HTMLElement>('.sim-homebar');
     return bar ? { box: rel(bar.getBoundingClientRect()), gesture: move.gesture } : null;
   }

@@ -113,12 +113,25 @@ for (const lesson of LESSONS) {
 
 test('an Android phone shows its own "more" dots and back arrow', async ({ page }) => {
   await page.goto('./#/settings');
-  await page.getByText('an Android phone').click();
+  await page.getByText('an Android phone', { exact: true }).click();
   await page.goto('./#/lesson/more');
   await tapKey(page, 'row:mail-pharmacy');
   await expect(phone(page).locator('[data-key="more"]')).toHaveText('⋮');
   await expect(phone(page).locator('[data-key="back"]')).toHaveText('←');
 });
+
+for (const id of ['back-swipe', 'home', 'find-your-way']) {
+  test(`on a phone with three buttons, lesson "${id}" is finished with the buttons at the bottom`, async ({ page }) => {
+    await page.goto('./#/settings');
+    await page.getByText('an Android phone with three buttons at the bottom').click();
+    await page.goto('./');
+    await expect(page.getByTestId('lesson-back-swipe')).toContainText('Use the Back button at the bottom');
+    await openLesson(page, id);
+    await expect(phone(page).locator('[data-key="nav:back"]')).toBeVisible();
+    await expect(phone(page).locator('[data-zone]')).toHaveCount(0);
+    await finishWithDemos(page);
+  });
+}
 
 test('Stop returns home, and Back from a lesson does not leave the app', async ({ page }) => {
   await page.goto('./');

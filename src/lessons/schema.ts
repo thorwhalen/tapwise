@@ -7,17 +7,33 @@
  * from the phone itself (see `solve` in `sim/state.ts`), so hints and demonstrations always start
  * from wherever the learner actually is, even after a detour.
  *
- * Text may be one string, or one per platform. `{name}` placeholders are filled from the platform
- * profile: {backSwipe}, {homeSwipe}, {homeBar}, {more}, {phone}.
+ * Text may be one string, or one per platform family (`ios`, `android`), optionally with a text
+ * for one kind of navigation (`buttons`: a phone with three buttons needs no swipe) or one profile
+ * (its id) that differs from its family's. `say` looks for the profile, then its navigation, then
+ * its family. `{name}` placeholders are filled from the platform profile: {backSwipe},
+ * {homeSwipe}, {homeBar}, {more}, {phone}.
  *
  * As with the app schema, the Zod schema is the source of truth for the types and is used by the
  * tests only, so it never reaches the shipped bundle.
  */
 import { z } from 'zod';
+import { PLATFORMS } from '../platform/profiles';
 
 const id = z.string().regex(/^[a-z0-9-]+$/);
 
-export const TextSchema = z.union([z.string(), z.object({ ios: z.string(), android: z.string() })]);
+/** keys a text may vary by, besides the families: each profile's id, and each kind of navigation */
+const VARIANT_KEYS = [...Object.keys(PLATFORMS), 'gestures', 'buttons'].filter((k) => k !== 'ios' && k !== 'android');
+
+export const TextSchema = z.union([
+  z.string(),
+  z
+    .object({
+      ios: z.string(),
+      android: z.string(),
+      ...Object.fromEntries(VARIANT_KEYS.map((k) => [k, z.string().optional()])),
+    })
+    .strict(),
+]);
 
 export const GoalSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('at'), app: id.nullable(), screen: id.optional() }),
@@ -43,13 +59,14 @@ export const ExerciseSchema = z.object({
 
 export const LessonSchema = z.object({
   id,
-  title: z.string(),
+  title: TextSchema,
   /** one line for the lesson list */
-  summary: z.string(),
+  summary: TextSchema,
   exercises: z.array(ExerciseSchema).min(1),
 });
 
-export type Text = z.infer<typeof TextSchema>;
+/** one text, or variants by family, by kind of navigation, or by profile (see `say`) */
+export type Text = string | ({ ios: string; android: string } & { [variant: string]: string | undefined });
 export type Step = z.infer<typeof StepSchema>;
 export type Exercise = z.infer<typeof ExerciseSchema>;
 export type Lesson = z.infer<typeof LessonSchema>;

@@ -58,6 +58,8 @@ export interface Move {
   /** the element the gesture is done on (its `data-key`); keys starting with `@` are zones */
   key: string;
   action: Action;
+  /** done with the phone's own navigation (a home bar, an edge swipe, the buttons at the bottom) */
+  system?: true;
 }
 
 /** The apps installed on the simulated phone, with fast lookups. */
@@ -127,14 +129,35 @@ export function currentScreen(state: SimState, phone: Phone): Screen | null {
   return state.app && top ? phone.screen(state.app, top) : null;
 }
 
-/** Every gesture that does something in this state. */
+/**
+ * The move the phone's own Back does here (a back swipe, or the Back button at the bottom), if
+ * any: what a real phone's Back button maps to while practising.
+ */
+export function systemBackMove(moves: readonly Move[]): Move | undefined {
+  return moves.find((m) => m.system && (m.action.type === 'back' || m.action.type === 'close'));
+}
+
+/**
+ * Every gesture that does something in this state: the app's own moves first, then the phone's
+ * own navigation. The order matters: the solver prefers earlier moves among equally short ways,
+ * so the coach shows the on-screen Back button where the hints talk about it.
+ */
 export function movesFrom(state: SimState, phone: Phone, platform: PlatformProfile): Move[] {
   if (!state.app) {
     return phone.apps.map((a) => ({ gesture: 'tap', key: `app:${a.id}`, action: { type: 'open', app: a.id } }));
   }
-  const app = phone.app(state.app);
+  const system: Move[] = platform
+    .systemMoves({ inApp: true, canGoBack: state.stack.length > 1, overlay: state.overlay !== null })
+    .map((m) => ({ gesture: m.gesture, key: m.key, action: { type: m.does }, system: true }));
+  return [...appMoves(state, phone), ...system];
+}
+
+/** What the open app itself offers (not the phone's own navigation). */
+function appMoves(state: SimState, phone: Phone): Move[] {
+  const app = phone.app(state.app!);
   const screen = currentScreen(state, phone)!;
-  const moves: Move[] = [{ gesture: 'home-swipe', key: '@home', action: { type: 'home' } }];
+  const canGoBack = state.stack.length > 1;
+  const moves: Move[] = [];
 
   if (state.overlay === 'drawer') {
     for (const link of app.drawer ?? []) {
@@ -152,10 +175,6 @@ export function movesFrom(state: SimState, phone: Phone, platform: PlatformProfi
     return moves;
   }
 
-  const canGoBack = state.stack.length > 1;
-  if (canGoBack || platform.backAtRootGoesHome) {
-    moves.push({ gesture: 'edge-back', key: '@edge', action: { type: 'back' } });
-  }
   if (canGoBack && screen.back !== 'hidden') {
     moves.push({ gesture: 'tap', key: 'back', action: { type: 'back' } });
   }

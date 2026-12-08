@@ -69,18 +69,34 @@ export const LESSONS: readonly Lesson[] = Object.freeze([
   },
   {
     id: 'back-swipe',
-    title: 'Go back with no Back button',
-    summary: 'Slide in from the edge when there is no button.',
+    title: {
+      ios: 'Go back with no Back button',
+      android: 'Go back with no Back button',
+      buttons: 'Go back with the phone\'s own Back button',
+    },
+    summary: {
+      ios: 'Slide in from the edge when there is no button.',
+      android: 'Slide in from the edge when there is no button.',
+      buttons: 'Use the Back button at the bottom when the screen has none.',
+    },
     exercises: [
       {
         start: { app: 'photos', stack: ['albums', 'holiday'] },
         steps: [
           {
-            say: 'This photo has no Back button. Go back to the albums: {backSwipe}.',
+            say: 'This photo has no Back button on the screen. Go back to the albums: {backSwipe}.',
             goal: { kind: 'at', app: 'photos', screen: 'albums' },
             hints: [
-              'Start right at the edge of the practice phone, not in the middle.',
-              'Keep your finger on the glass while you slide, and lift it after the middle.',
+              {
+                ios: 'Start right at the edge of the practice phone, not in the middle.',
+                android: 'Start right at the edge of the practice phone, not in the middle.',
+                buttons: 'The phone has its own Back button, at the very bottom, below the app.',
+              },
+              {
+                ios: 'Keep your finger on the glass while you slide, and lift it after the middle.',
+                android: 'Keep your finger on the glass while you slide, and lift it after the middle.',
+                buttons: 'It is the triangle pointing left ◀, at the bottom left.',
+              },
             ],
           },
         ],
@@ -94,9 +110,9 @@ export const LESSONS: readonly Lesson[] = Object.freeze([
             hints: ['Tap the line that says Garden.'],
           },
           {
-            say: 'Now go back to the albums, without a button.',
+            say: { ios: 'Now go back to the albums, without a button.', android: 'Now go back to the albums, without a button.', buttons: 'Now go back to the albums, with the Back button at the bottom.' },
             goal: { kind: 'at', app: 'photos', screen: 'albums' },
-            hints: ['Slide in from the edge, as before: {backSwipe}.'],
+            hints: ['As before: {backSwipe}.'],
           },
         ],
       },
@@ -165,7 +181,13 @@ export const LESSONS: readonly Lesson[] = Object.freeze([
           {
             say: 'Now go back to the list.',
             goal: { kind: 'at', app: 'contacts', screen: 'all' },
-            hints: ['The Back button is at the top left. Sliding in from the left edge works too.'],
+            hints: [
+              {
+                ios: 'The Back button is at the top left. Sliding in from the left edge works too.',
+                android: 'The Back button is at the top left. Sliding in from the left edge works too.',
+                buttons: 'The Back button is at the top left. The one at the bottom of the phone works too.',
+              },
+            ],
           },
         ],
       },
@@ -180,9 +202,19 @@ export const LESSONS: readonly Lesson[] = Object.freeze([
         start: { app: 'music', stack: ['listen'] },
         steps: [
           {
-            say: 'The buttons along the bottom are called tabs. Tap Search to go to the search page.',
+            say: {
+              ios: 'The buttons along the bottom are called tabs. Tap Search to go to the search page.',
+              android: 'The buttons along the bottom are called tabs. Tap Search to go to the search page.',
+              buttons: 'The buttons along the bottom of the app are called tabs. Tap Search to go to the search page.',
+            },
             goal: { kind: 'at', app: 'music', screen: 'search' },
-            hints: ['Look at the very bottom of the practice phone: Listen, Search, Library.'],
+            hints: [
+              {
+                ios: 'Look at the very bottom of the practice phone: Listen, Search, Library.',
+                android: 'Look at the very bottom of the practice phone: Listen, Search, Library.',
+                buttons: 'Look just above the phone\'s own buttons: Listen, Search, Library.',
+              },
+            ],
           },
           {
             say: 'Now go to your Library.',
@@ -318,8 +350,16 @@ export const LESSONS: readonly Lesson[] = Object.freeze([
             say: 'Leave this app and go to the home screen: {homeSwipe}.',
             goal: { kind: 'at', app: null },
             hints: [
-              'The home screen is where all the app icons are. There is no Home button on the screen: you slide up from {homeBar}.',
-              'Start on {homeBar}, at the very bottom, and slide up towards the middle.',
+              {
+                ios: 'The home screen is where all the app icons are. There is no Home button on the screen: you slide up from {homeBar}.',
+                android: 'The home screen is where all the app icons are. There is no Home button on the screen: you slide up from {homeBar}.',
+                buttons: 'The home screen is where all the app icons are. The Home button is in the middle of {homeBar}.',
+              },
+              {
+                ios: 'Start on {homeBar}, at the very bottom, and slide up towards the middle.',
+                android: 'Start on {homeBar}, at the very bottom, and slide up towards the middle.',
+                buttons: 'Tap the circle in the middle of {homeBar}.',
+              },
             ],
           },
           {
@@ -330,7 +370,7 @@ export const LESSONS: readonly Lesson[] = Object.freeze([
           {
             say: 'Go to the home screen again.',
             goal: { kind: 'at', app: null },
-            hints: ['Slide up from {homeBar}.'],
+            hints: ['To go home: {homeSwipe}.'],
           },
         ],
       },
@@ -352,7 +392,7 @@ export const LESSONS: readonly Lesson[] = Object.freeze([
           {
             say: 'Now go back to the home screen.',
             goal: { kind: 'at', app: null },
-            hints: ['Slide up from {homeBar}.'],
+            hints: ['To go home: {homeSwipe}.'],
           },
         ],
       },

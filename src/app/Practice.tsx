@@ -9,7 +9,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Check, Lightbulb, X } from 'lucide-preact';
 import { SimPhone, type MissReason } from '../sim/SimPhone';
-import { apply, movesFrom, reached, solve, type Move, type Phone, type SimState } from '../sim/state';
+import { apply, movesFrom, reached, solve, systemBackMove, type Move, type Phone, type SimState } from '../sim/state';
 import { exerciseStart, type Catalogue } from '../lessons/catalogue';
 import { say } from '../lessons/say';
 import type { Lesson } from '../lessons/schema';
@@ -141,7 +141,7 @@ export function Practice({ catalogue, lesson, platform, onFinish, onStop, onOpen
     const onSystemBack = (e: Event) => {
       e.preventDefault();
       if (status !== 'doing') return;
-      const back = movesFrom(sim, phone, platform).find((m) => m.gesture === 'edge-back');
+      const back = systemBackMove(movesFrom(sim, phone, platform));
       if (back) onMove(back);
       else onMiss('nothing-there');
     };
@@ -167,7 +167,7 @@ export function Practice({ catalogue, lesson, platform, onFinish, onStop, onOpen
         <div class="coach-top">
           <span class="coach-lesson">
             Step {Math.min(stepNumber, totalSteps)} of {totalSteps}
-            <span class="coach-lesson-title"> · {lesson.title}</span>
+            <span class="coach-lesson-title"> · {say(lesson.title, platform)}</span>
           </span>
           {status === 'doing' && ladder.rung < demoRung(ladder) && (
             <button
@@ -191,7 +191,7 @@ export function Practice({ catalogue, lesson, platform, onFinish, onStop, onOpen
             <div class="coach-actions">
               {nextLesson && (
                 <button class="button button-primary" type="button" onClick={() => onOpenLesson(nextLesson.id)}>
-                  Next lesson: {nextLesson.title}
+                  Next lesson: {say(nextLesson.title, platform)}
                 </button>
               )}
               <button class="button" type="button" onClick={onStop}>

@@ -33,7 +33,7 @@ icons: {set: "lucide (inlined SVG paths)", stroke: 2}
 - **Screens:**
   - **Home** (`#/`): app name with a "Text size" button beside it (the setting this audience needs first), one-sentence promise, a big "Continue practising" button, the list of lessons with a check mark per completed lesson (two columns from 840 px), then "Get the app".
   - **Practice** (`#/lesson/<id>`): one instruction bar on top (the task in one short sentence, the step count, a "Hint" button and a "Stop" button), then the practice phone filling the rest of the screen. Hints appear in the instruction bar, never over the practice phone (except the highlight ring and the demonstration finger, which point at it).
-  - **Settings** (`#/settings`): phone style (iPhone / Android), text size (large / larger / largest), reset progress.
+  - **Settings** (`#/settings`): phone style (iPhone / Android / Android with three buttons), text size (large / larger / largest), reset progress.
 - **Chrome budget on a phone:** the instruction bar is the one row of chrome; it keeps a fixed height (the task and one help line) so the practice phone never moves when help appears; the practice phone starts by about 30 % of the screen height.
 - **The practice phone sits inset from the real screen's edges** (32 px at the sides on touch screens, plus the safe areas) so the learner's swipes start inside it and never trigger the real phone's own back or home gestures.
 - **Breakpoints:** single column under 840 px; from 840 px the instruction panel moves to the left of the practice phone (a portrait phone frame, max 430 px wide), so a wide window uses its width; prose capped at 65 characters.
