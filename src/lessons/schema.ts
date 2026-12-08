@@ -37,7 +37,7 @@ export const StepSchema = z.object({
 
 export const ExerciseSchema = z.object({
   /** where the practice phone starts: an app and its stack of screens, or the home screen */
-  start: z.object({ app: id.nullable(), stack: z.array(id).optional() }),
+  start: z.object({ app: id.nullable(), stack: z.array(id).min(1).optional() }),
   steps: z.array(StepSchema).min(1),
 });
 

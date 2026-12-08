@@ -20,8 +20,11 @@ export interface AppProps {
 }
 
 const TITLE = 'tapwise';
+let catalogues = 0;
 
 export function App({ catalogue, store, userAgent, installed }: AppProps) {
+  // a new catalogue (a pack loaded later) restarts an open lesson on its own phone
+  const catalogueKey = useMemo(() => ++catalogues, [catalogue]);
   const route = useRoute();
   const [settings, setSettings] = useState<Settings>(() => loadSettings(store, userAgent));
   const [done, setDone] = useState<string[]>(() => loadDone(store));
@@ -41,7 +44,7 @@ export function App({ catalogue, store, userAgent, installed }: AppProps) {
   if (route.name === 'lesson' && lesson) {
     return (
       <Practice
-        key={lesson.id}
+        key={`${catalogueKey}:${lesson.id}`}
         catalogue={catalogue}
         lesson={lesson}
         platform={platform}

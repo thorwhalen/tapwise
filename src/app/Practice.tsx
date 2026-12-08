@@ -9,10 +9,10 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Check, Lightbulb, X } from 'lucide-preact';
 import { SimPhone, type MissReason } from '../sim/SimPhone';
-import { apply, HOME, movesFrom, openAt, reached, solve, type Move, type Phone, type SimState } from '../sim/state';
-import type { Catalogue } from '../lessons/catalogue';
+import { apply, movesFrom, reached, solve, type Move, type Phone, type SimState } from '../sim/state';
+import { exerciseStart, type Catalogue } from '../lessons/catalogue';
 import { say } from '../lessons/say';
-import type { Exercise, Lesson } from '../lessons/schema';
+import type { Lesson } from '../lessons/schema';
 import { DEFAULT_LADDER_CONFIG, demoRung, highlightRung, hintsShown, showsDemo, showsHighlight, startLadder, step as ladderStep } from '../coach/ladder';
 import type { PlatformProfile } from '../platform/profiles';
 
@@ -30,11 +30,6 @@ const MISS_NOTES: Record<MissReason, string> = {
 
 /** The event the native app shells send when the phone's own Back button is pressed. */
 export const SYSTEM_BACK_EVENT = 'tapwise:system-back';
-
-function startOf(exercise: Exercise, phone: Phone): SimState {
-  const { app, stack } = exercise.start;
-  return app ? openAt(app, ...(stack ?? [phone.app(app).start])) : HOME;
-}
 
 function distance(state: SimState, goal: Parameters<typeof solve>[1], phone: Phone, platform: PlatformProfile): number {
   return solve(state, goal, phone, platform)?.length ?? Number.POSITIVE_INFINITY;
@@ -62,7 +57,7 @@ export function Practice({ catalogue, lesson, platform, onFinish, onStop, onOpen
   const [pos, setPos] = useState({ exercise: 0, step: 0 });
   const exercise = lesson.exercises[pos.exercise];
   const current = exercise.steps[pos.step];
-  const [sim, setSim] = useState<SimState>(() => startOf(lesson.exercises[0], phone));
+  const [sim, setSim] = useState<SimState>(() => exerciseStart(lesson.exercises[0], phone));
   const [ladder, setLadder] = useState(() => startLadder(current.hints.length, now()));
   const [status, setStatus] = useState<'doing' | 'praise' | 'done'>('doing');
   const [note, setNote] = useState<string | null>(null);
@@ -92,7 +87,7 @@ export function Practice({ catalogue, lesson, platform, onFinish, onStop, onOpen
 
   const next: Move | null = useMemo(
     () => (status === 'doing' ? (solve(sim, current.goal, phone, platform)?.[0] ?? null) : null),
-    [sim, current, platform, status],
+    [sim, current, phone, platform, status],
   );
 
   /** Move to the next step that is not already done, or finish. */
@@ -105,7 +100,7 @@ export function Practice({ catalogue, lesson, platform, onFinish, onStop, onOpen
       else if (e + 1 < lesson.exercises.length) {
         e += 1;
         st = 0;
-        state = startOf(lesson.exercises[e], phone);
+        state = exerciseStart(lesson.exercises[e], phone);
       } else {
         setStatus('done');
         onFinish(lesson.id);
