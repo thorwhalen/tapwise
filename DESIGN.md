@@ -32,7 +32,7 @@ icons: {set: "lucide (inlined SVG paths)", stroke: 2}
 - **Archetype:** Stage (`stage`) for the practice screen; a simple list (flow) for the home screen.
 - **Screens:**
   - **Home** (`#/`): app name with a "Text size" button beside it (the setting this audience needs first), one-sentence promise, a big "Continue practising" button, the list of lessons with a check mark per completed lesson (two columns from 840 px), then "Get the app".
-  - **Practice** (`#/lesson/<id>`): one instruction bar on top (the task in one short sentence, the step count, a "Hint" button and a "Stop" button), then the practice phone filling the rest of the screen. Hints appear in the instruction bar, never over the practice phone (except the highlight ring and the demonstration finger, which point at it).
+  - **Practice** (`#/lesson/<id>`): one instruction bar on top (the task in one short sentence, the step count, a "Hint" button and a "Leave" button on the left; "Read aloud" and, after a wrong turn, "Start this step again" under the task), then the practice phone filling the rest of the screen. Hints appear in the instruction bar, never over the practice phone (except the highlight ring and the demonstration finger, which point at it).
   - **Settings** (`#/settings`): phone style (iPhone / Android / Android with three buttons), text size (large / larger / largest), reset progress.
 - **Chrome budget on a phone:** the instruction bar is the one row of chrome; it keeps a fixed height (the task and one help line) so the practice phone never moves when help appears; the practice phone starts by about 30 % of the screen height.
 - **The practice phone sits inset from the real screen's edges** (32 px at the sides on touch screens, plus the safe areas) so the learner's swipes start inside it and never trigger the real phone's own back or home gestures.
@@ -44,7 +44,7 @@ icons: {set: "lucide (inlined SVG paths)", stroke: 2}
 |---|---|---|---|---|
 | Continue practising | 1 | label | — | Continue practising |
 | Hint | 1 | icon + label | `lightbulb` | Hint |
-| Stop the lesson | 1 | icon + label | `x` | Stop |
+| Leave the lesson (the place is kept) | 1 | icon + label | `arrow-left` | Leave |
 | Show me (demonstration) | 1, after hints | label | — | Show me how |
 | Next exercise | 1, after success | label | — | Next |
 | Text size and phone style (Settings) | 1 | icon + label, top right of Home | `settings` | Text size |
@@ -54,7 +54,7 @@ Labels on every app control: this audience must not be asked to decode icons out
 
 ## 5. Information architecture
 
-- **Navigation model:** a home list, then a practice screen per lesson. Three destinations: Home, Practice, Settings. Every screen but Home shows a labelled way back ("Stop" or "‹ Home"); the browser Back goes back too (hash routes, pushed).
+- **Navigation model:** a home list, then a practice screen per lesson. Three destinations: Home, Practice, Settings. Every screen but Home shows a labelled way back ("Leave" or "‹ Home"); the browser Back goes back too (hash routes, pushed).
 - **Where each top task starts:** Continue practising is one tap from launch; a hint is one tap in the practice screen; a specific skill is one tap from Home (the lesson list).
 
 ## 6. Interaction rules
@@ -93,3 +93,15 @@ Labels on every app control: this audience must not be asked to decode icons out
 | 2026-12-08 | Practice phone inset from the real screen edge | real edge gestures (browser back, home) must not fire while practising |
 | 2026-12-08 | Text inside the practice phone scales with the text size | the learner must read what they aim at; real phones scale too |
 | 2026-12-08 | Primary #0b5e57, borders #8a8478 (after design review) | 7:1 text on teal, 3:1 for button outlines |
+
+## Accessibility
+
+Checked by tests, so a change that breaks one fails CI:
+
+- **Names, roles and operation:** every control in the practice phone has a role, a spoken name and a place in the tab order, and a screen reader's activation or Enter/Space counts as a tap on it (the home bar's counts as the slide up) (`e2e/a11y.e2e.ts`). The task is a polite live region and takes focus when a lesson opens and when it ends, so each step and the end are announced.
+- **Targets:** every control outside the practice phone is at least 44 px each way, on Home, Settings and at the start of a lesson, at the default text size.
+- **Contrast:** body text 7:1 (AAA), buttons and links 4.5:1, outlines and the hint colour 3:1, in both themes (`tests/contrast.test.ts`, read from the theme tokens that ship, with a check that the two dark definitions agree).
+- **Reduced motion:** animations and transitions are cut to an instant, lists scroll without easing, and "Show me how" shows the finger and its dashed path standing still (the last is tested).
+
+Not checked by tests: a live pass with VoiceOver on an iPhone and TalkBack on Android. The practice phone teaches touch gestures that a screen reader intercepts, so a screen-reader user can explore it, hear each task and do the taps, but not practise the swipes themselves.
+
