@@ -1,0 +1,10 @@
+{
+  "backend": "elevenlabs",
+  "voice": "EXAVITQu4vr4xnSDxMaL",
+  "voice_name": "Sarah (ElevenLabs stock voice)",
+  "model": "eleven_multilingual_v2",
+  "settings": {
+    "output_format": "mp3_44100_64",
+    "voice_settings": { "speed": 0.9, "stability": 0.6, "similarity_boost": 0.75 }
+  }
+}

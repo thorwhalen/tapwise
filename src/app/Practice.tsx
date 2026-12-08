@@ -16,24 +16,11 @@ import { say } from '../lessons/say';
 import type { Lesson } from '../lessons/schema';
 import { DEFAULT_LADDER_CONFIG, demoRung, highlightRung, hintsShown, showsDemo, showsHighlight, startLadder, step as ladderStep } from '../coach/ladder';
 import type { PlatformProfile } from '../platform/profiles';
+import { DEMO_LINE, LESSON_DONE_LINE, MISS_NOTES, OFF_TRACK_NOTE, PRAISE_LINE, RING_LINE, WELCOME_BACK_NOTE } from '../coach/lines';
+import type { Speaker } from '../voice/speaker';
 
 /** how long "Well done" shows before the next step */
 const PRAISE_MS = 1400;
-
-/** What to say when a touch did nothing. */
-const MISS_NOTES: Record<MissReason, string> = {
-  'nothing-there': 'Nothing happens there. Try again.',
-  'long-press': 'That was a long touch. A tap is quick: touch, and lift your finger straight away.',
-  unclear: 'Your finger moved a little. For a tap keep it still; for a swipe, slide further.',
-  'edge-miss': 'Nearly! Start the slide right at the edge of the practice phone.',
-  'home-miss': 'Nearly! Start the slide on the bar at the very bottom of the practice phone.',
-  'double-tap-slow': 'That was one tap. For a double tap, tap twice, a little faster.',
-};
-
-const DEMO_LINE = 'Watch the finger, then do the same.';
-const RING_LINE = 'Start inside the orange outline.';
-const OFF_TRACK_NOTE = 'That went somewhere else. No harm done: find your way back, or start this step again.';
-const WELCOME_BACK_NOTE = 'Welcome back: carrying on where you left off.';
 
 /** The event the native app shells send when the phone's own Back button is pressed. */
 export const SYSTEM_BACK_EVENT = 'tapwise:system-back';
@@ -65,6 +52,10 @@ export interface PracticeProps {
   /** called with the step the learner is on (null when the lesson is finished), to keep it */
   onPlace?: (place: LessonPlace | null) => void;
   onOpenLesson: (lessonId: string) => void;
+  /** reads instructions aloud (pre-rendered voice, else the device's) */
+  speaker: Speaker;
+  /** read each new instruction aloud without a tap */
+  autoRead?: boolean;
   now?: () => number;
 }
 
@@ -77,6 +68,8 @@ export function Practice({
   onOpenLesson,
   resumeAt = null,
   onPlace = () => {},
+  speaker,
+  autoRead = false,
   now = () => Date.now(),
 }: PracticeProps) {
   const { phone } = catalogue;
@@ -211,18 +204,8 @@ export function Practice({
     document.getElementById('coach-task')?.focus();
   }
 
-  const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
-  function readAloud(text: string) {
-    const synth = window.speechSynthesis;
-    synth.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = document.documentElement.lang || 'en';
-    u.rate = 0.9; // a little slower than usual
-    setTimeout(() => synth.speak(u), 50); // Safari can drop an utterance spoken right after cancel()
-  }
-  useEffect(() => () => {
-    if (canSpeak) window.speechSynthesis.cancel();
-  }, []);
+  // stop speaking when the learner leaves the lesson
+  useEffect(() => () => speaker.stop(), []);
 
   const demo = showsDemo(ladder) ? next : null;
   const ring = showsHighlight(ladder) ? next : null;
@@ -234,6 +217,23 @@ export function Practice({
   ]
     .filter(Boolean)
     .join(' ');
+  // reading aloud by itself: each new line once, as it appears (the newest stops the one before)
+  const task = say(current.say, platform);
+  useEffect(() => {
+    if (autoRead && status === 'doing') speaker.speak([task, ...(note === WELCOME_BACK_NOTE ? [note] : [])]);
+  }, [autoRead, pos.exercise, pos.step, status === 'doing']);
+  useEffect(() => {
+    if (autoRead && note && note !== WELCOME_BACK_NOTE) speaker.speak([note]);
+  }, [autoRead, note]);
+  useEffect(() => {
+    if (autoRead && help) speaker.speak([help]);
+  }, [autoRead, help]);
+  useEffect(() => {
+    if (!autoRead) return;
+    if (status === 'praise') speaker.speak([PRAISE_LINE]);
+    if (status === 'done') speaker.speak([LESSON_DONE_LINE]);
+  }, [autoRead, status]);
+
   // a screen reader hears the task when a lesson opens, and "Lesson complete" at the end
   // (a live region does not announce the text it starts with)
   useEffect(() => {
@@ -276,7 +276,7 @@ export function Practice({
         {status === 'done' ? (
           <div class="coach-done">
             <p id="coach-task" class="coach-task" tabIndex={-1}>
-              <Check size={28} aria-hidden /> Lesson complete. Well done!
+              <Check size={28} aria-hidden /> {LESSON_DONE_LINE}
             </p>
             <div class="coach-actions">
               {nextLesson && (
@@ -296,11 +296,12 @@ export function Practice({
                 {say(current.say, platform)}
               </p>
               <div class="coach-tools">
-                {canSpeak && (
+                {speaker.available && (
                   <button
                     class="button button-small"
                     type="button"
-                    onClick={() => readAloud([say(current.say, platform), note ?? help].filter(Boolean).join(' '))}
+                    data-testid="read-aloud"
+                    onClick={() => speaker.speak([task, note ?? help].filter(Boolean))}
                   >
                     <Volume2 size={20} aria-hidden /> Read aloud
                   </button>
@@ -320,7 +321,7 @@ export function Practice({
               <div class="coach-help" aria-live="polite">
                 {status === 'praise' ? (
                   <p class="coach-praise" data-testid="praise">
-                    <Check size={24} aria-hidden /> Well done!
+                    <Check size={24} aria-hidden /> {PRAISE_LINE}
                   </p>
                 ) : note ? (
                   <p class="coach-note" data-testid="note">

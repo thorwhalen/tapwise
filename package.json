@@ -18,7 +18,9 @@
     "typecheck": "tsc -p .",
     "test": "vitest run",
     "e2e": "playwright test",
-    "icons": "node scripts/make-icons.mjs"
+    "icons": "node scripts/make-icons.mjs",
+    "voice:phrases": "vite-node scripts/voice/phrases.ts > scripts/voice/phrases.json",
+    "voice": "npm run voice:phrases && python3 scripts/voice/render.py"
   },
   "dependencies": {
     "@capacitor/app": "^8.1.2",

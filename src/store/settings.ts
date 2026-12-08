@@ -10,10 +10,12 @@ export type TextSize = (typeof TEXT_SIZES)[number];
 export interface Settings {
   platform: PlatformId;
   textSize: TextSize;
+  /** read each instruction aloud as it appears, without a tap (off unless the learner turns it on) */
+  autoRead: boolean;
 }
 
 export function defaultSettings(userAgent: string): Settings {
-  return { platform: detectPlatform(userAgent), textSize: 'large' };
+  return { platform: detectPlatform(userAgent), textSize: 'large', autoRead: false };
 }
 
 export function loadSettings(store: KeyValueStore, userAgent: string): Settings {
@@ -22,6 +24,7 @@ export function loadSettings(store: KeyValueStore, userAgent: string): Settings 
   return {
     platform: isPlatformId(saved.platform) ? saved.platform : defaults.platform,
     textSize: TEXT_SIZES.includes(saved.textSize as TextSize) ? (saved.textSize as TextSize) : defaults.textSize,
+    autoRead: typeof saved.autoRead === 'boolean' ? saved.autoRead : defaults.autoRead,
   };
 }
 
