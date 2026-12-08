@@ -377,6 +377,144 @@ export const LESSONS: readonly Lesson[] = Object.freeze([
     ],
   },
   {
+    id: 'home-anywhere',
+    title: 'Home from anywhere',
+    summary: 'The way home works in every app, even with a menu open.',
+    exercises: [
+      {
+        start: { app: 'news', stack: ['top'] },
+        steps: [
+          {
+            say: 'Open the menu with the three lines ☰.',
+            goal: { kind: 'overlay', overlay: 'drawer' },
+            hints: ['The three lines ☰ are at the top left.'],
+          },
+          {
+            say: 'With the menu still open, go to the home screen: {homeSwipe}.',
+            goal: { kind: 'at', app: null },
+            hints: ['The way home works even when a menu is open.', 'To go home: {homeSwipe}.'],
+          },
+        ],
+      },
+      {
+        start: { app: 'contacts', stack: ['all'] },
+        steps: [
+          {
+            say: 'You are in Contacts. Go to the home screen.',
+            goal: { kind: 'at', app: null },
+            hints: ['To go home: {homeSwipe}.'],
+          },
+          {
+            say: 'Open Recipes.',
+            goal: { kind: 'at', app: 'recipes' },
+            hints: ['Recipes has a chef\'s hat on its icon.'],
+          },
+          {
+            say: 'And home again.',
+            goal: { kind: 'at', app: null },
+            hints: ['To go home: {homeSwipe}.'],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'back-again',
+    title: 'Going back, again and again',
+    summary: 'Practise going back from deeper places.',
+    exercises: [
+      {
+        start: { app: 'photos', stack: ['albums', 'holiday'] },
+        steps: [
+          {
+            say: 'Look at the last holiday photo, the sunset.',
+            goal: { kind: 'photo', strip: 'holiday', index: 2 },
+            hints: ['Slide the photo to the left, twice.'],
+          },
+          {
+            say: 'This screen has no Back button. Go back to the albums: {backSwipe}.',
+            goal: { kind: 'at', app: 'photos', screen: 'albums' },
+            hints: ['As before: {backSwipe}.'],
+          },
+        ],
+      },
+      {
+        start: { app: 'messages', stack: ['inbox', 'chat-sam', 'details-sam'] },
+        steps: [
+          {
+            say: 'You are two screens deep, in Sam\'s details. Go back one screen, to the conversation.',
+            goal: { kind: 'at', app: 'messages', screen: 'chat-sam' },
+            hints: ['Back goes one screen at a time. Use the Back button at the top left, or {backSwipe}.'],
+          },
+          {
+            say: 'Now one more, back to the list of messages.',
+            goal: { kind: 'at', app: 'messages', screen: 'inbox' },
+            hints: ['Once more, the same way.'],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'more-elsewhere',
+    title: 'More menus in other apps',
+    summary: 'The three dots appear in many apps, with different choices behind them.',
+    exercises: [
+      {
+        start: { app: 'messages', stack: ['inbox'] },
+        steps: [
+          {
+            say: 'Open the conversation with Sam.',
+            goal: { kind: 'at', app: 'messages', screen: 'chat-sam' },
+            hints: ['Tap the line that says Sam.'],
+          },
+          {
+            say: 'Mute this conversation. Mute is behind the three dots {more}.',
+            goal: { kind: 'chose', item: 'mute' },
+            hints: ['Tap the three dots {more} at the top right, then tap Mute.'],
+          },
+          {
+            say: 'Now see Sam\'s details, which are behind the same three dots.',
+            goal: { kind: 'at', app: 'messages', screen: 'details-sam' },
+            hints: ['Tap the three dots {more} again, then Details.'],
+          },
+        ],
+      },
+      {
+        start: { app: 'mail', stack: ['mail-inbox', 'mail-pharmacy'] },
+        steps: [
+          {
+            say: 'In this email, find Print.',
+            goal: { kind: 'chose', item: 'print' },
+            hints: ['Print is one of the choices behind the three dots {more}.'],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'double-tap-again',
+    title: 'Double tap, again',
+    summary: 'Like more photos with two quick taps.',
+    exercises: [
+      {
+        start: { app: 'photos', stack: ['albums', 'holiday'] },
+        steps: [
+          {
+            say: 'Like the beach photo: double tap it.',
+            goal: { kind: 'liked', photo: 'beach' },
+            hints: ['Two quick taps in the same place, like knocking twice on a door.'],
+          },
+          {
+            say: 'Slide to the next photo, the hills, and like it too.',
+            goal: { kind: 'liked', photo: 'hills' },
+            hints: ['First slide the photo to the left, then double tap it.'],
+          },
+        ],
+      },
+    ],
+  },
+  {
     id: 'find-your-way',
     title: 'Find your way',
     summary: 'Put it all together: get somewhere, then get back.',
