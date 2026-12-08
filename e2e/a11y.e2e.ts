@@ -4,9 +4,14 @@ import { openLesson, phone, tapKey } from './gestures';
 /** Every control in the practice phone has a role and a name a screen reader can say. */
 async function unnamedControls(page: Page): Promise<string[]> {
   return phone(page).evaluate((root) =>
-    [...root.querySelectorAll<HTMLElement>('[data-key]:not([data-key="drawer"])')]
-      .filter((el) => !el.getAttribute('role') || !(el.getAttribute('aria-label') || el.textContent?.trim()))
-      .map((el) => el.dataset.key!),
+    [...root.querySelectorAll<HTMLElement>('[data-key]:not([data-key="drawer"]), [data-zone]:not([aria-hidden="true"])')]
+      .filter((el) => {
+        const role = el.getAttribute('role');
+        const named = el.getAttribute('aria-label') || el.innerText?.trim();
+        // a button must be reachable by keyboard and a screen reader, not just named
+        return !role || !named || (role === 'button' && el.tabIndex !== 0);
+      })
+      .map((el) => el.dataset.key ?? el.dataset.zone!),
   );
 }
 
@@ -29,7 +34,19 @@ test('practice phone controls all have a role and a name', async ({ page }) => {
   expect(await unnamedControls(page)).toEqual([]);
   await tapKey(page, 'app:messages');
   expect(await unnamedControls(page)).toEqual([]);
-  await expect(phone(page)).toHaveAttribute('aria-describedby', 'coach-task');
+});
+
+test('a screen reader or keyboard press on a control counts as a tap', async ({ page }) => {
+  await openLesson(page, 'tap');
+  await expect(page.getByTestId('task')).toBeFocused();
+  const messages = phone(page).locator('[data-key="app:messages"]');
+  await messages.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('praise')).toBeVisible();
+  // an assistive "click" has no pointer behind it (detail 0)
+  await expect(page.getByTestId('task')).toContainText('Sam');
+  await phone(page).locator('[data-key="row:chat-sam"]').first().evaluate((el) => (el as HTMLElement).click());
+  await expect(page.getByTestId('praise')).toBeVisible();
 });
 
 for (const path of ['./', './#/settings']) {

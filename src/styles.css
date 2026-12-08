@@ -17,7 +17,7 @@ html[data-text-size='largest'] { font-size: 26px; }
     --background: #191918; --foreground: #f4f2ec; --card: #202020; --card-foreground: #f4f2ec;
     --muted: #2b2a28; --muted-foreground: #c9c6be; --border: #7a776f; --primary: #4fb8ad;
     --primary-foreground: #0d1716; --brand: #f0a14a; --brand-foreground: #1a1206; --ring: #4fb8ad;
-    --destructive: #f0736a;
+    --destructive: #f0736a; --destructive-foreground: #111111;
   }
 }
 
@@ -62,7 +62,7 @@ p { margin: 0.4em 0; }
 }
 .button:active { transform: scale(0.97); }
 .button-primary { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
-.button-danger { background: var(--destructive); border-color: var(--destructive); color: #fff; }
+.button-danger { background: var(--destructive); border-color: var(--destructive); color: var(--destructive-foreground); }
 .button-quiet { border-color: transparent; background: transparent; padding-inline: 10px; }
 .button-big { min-height: 72px; font-size: 1.15rem; padding-inline: 28px; width: 100%; max-width: 26rem; }
 @media (hover: hover) and (pointer: fine) {

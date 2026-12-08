@@ -234,6 +234,11 @@ export function Practice({
   ]
     .filter(Boolean)
     .join(' ');
+  // a screen reader hears the task when a lesson opens, and "Lesson complete" at the end
+  // (a live region does not announce the text it starts with)
+  useEffect(() => {
+    if (status === 'doing' || status === 'done') document.getElementById('coach-task')?.focus({ preventScroll: true });
+  }, [status === 'done']);
   const nextLesson = catalogue.next(lesson.id);
   const sizers = useMemo(() => {
     const longest = (texts: string[]) => texts.reduce((a, b) => (b.length > a.length ? b : a), '');
@@ -270,7 +275,7 @@ export function Practice({
         </p>
         {status === 'done' ? (
           <div class="coach-done">
-            <p id="coach-task" class="coach-task">
+            <p id="coach-task" class="coach-task" tabIndex={-1}>
               <Check size={28} aria-hidden /> Lesson complete. Well done!
             </p>
             <div class="coach-actions">

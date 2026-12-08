@@ -98,10 +98,10 @@ Labels on every app control: this audience must not be asked to decode icons out
 
 Checked by tests, so a change that breaks one fails CI:
 
-- **Names and roles:** every control in the practice phone has a role and a spoken name (`e2e/a11y.e2e.ts`). The phone is a group described by the current task, and the task is a polite live region, so a new step is announced.
-- **Targets:** every control outside the practice phone is at least 44 px each way, on Home, Settings and in a lesson.
-- **Contrast:** body text 7:1 (AAA), buttons and links 4.5:1, outlines and the hint colour 3:1, in both themes (`tests/contrast.test.ts`, read from the theme tokens).
-- **Reduced motion:** nothing animates; "Show me how" shows the finger and its dashed path standing still.
+- **Names, roles and operation:** every control in the practice phone has a role, a spoken name and a place in the tab order, and a screen reader's activation or Enter/Space counts as a tap on it (the home bar's counts as the slide up) (`e2e/a11y.e2e.ts`). The task is a polite live region and takes focus when a lesson opens and when it ends, so each step and the end are announced.
+- **Targets:** every control outside the practice phone is at least 44 px each way, on Home, Settings and at the start of a lesson, at the default text size.
+- **Contrast:** body text 7:1 (AAA), buttons and links 4.5:1, outlines and the hint colour 3:1, in both themes (`tests/contrast.test.ts`, read from the theme tokens that ship, with a check that the two dark definitions agree).
+- **Reduced motion:** animations and transitions are cut to an instant, lists scroll without easing, and "Show me how" shows the finger and its dashed path standing still (the last is tested).
 
-Not checked by tests: a live pass with VoiceOver on an iPhone and TalkBack on Android. The practice phone teaches touch gestures that a screen reader intercepts, so a screen-reader user can explore it and hear each task, but cannot practise the gestures themselves.
+Not checked by tests: a live pass with VoiceOver on an iPhone and TalkBack on Android. The practice phone teaches touch gestures that a screen reader intercepts, so a screen-reader user can explore it, hear each task and do the taps, but not practise the swipes themselves.
 

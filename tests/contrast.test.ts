@@ -3,10 +3,13 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-const css = readFileSync(new URL('../src/theme.css', import.meta.url), 'utf8');
+const theme = readFileSync(new URL('../src/theme.css', import.meta.url), 'utf8');
+const styles = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
 
-function tokens(selector: string): Record<string, string> {
+/** colour tokens of the first `selector {` block in `css` */
+function tokens(css: string, selector: string): Record<string, string> {
   const start = css.indexOf(`${selector} {`);
+  if (start < 0) throw new Error(`no ${selector} block`);
   const block = css.slice(start, css.indexOf('}', start));
   return Object.fromEntries([...block.matchAll(/--([\w-]+):\s*(#[0-9a-f]{6})/gi)].map((m) => [m[1], m[2]]));
 }
@@ -35,10 +38,24 @@ const PAIRS: Array<[string, string, number]> = [
   ['primary', 'background', 4.5],
   ['brand', 'background', 3], // the hint's bulb and the ring: graphics, 3:1
   ['border', 'background', 3], // control outlines: 3:1
+  ['destructive-foreground', 'destructive', 4.5],
 ];
 
-describe.each([':root', '.dark'])('theme %s', (selector) => {
-  const t = tokens(selector);
+// light: theme.css :root. dark: what ships is the prefers-color-scheme block in styles.css,
+// laid over the light tokens; theme.css .dark must agree with it.
+const light = tokens(theme, ':root');
+const dark = { ...light, ...tokens(styles, ':root:not(.light)') };
+
+it('the two dark definitions agree', () => {
+  const shipped = tokens(styles, ':root:not(.light)');
+  const declared = tokens(theme, '.dark');
+  for (const [k, v] of Object.entries(shipped)) expect(declared[k], k).toBe(v);
+});
+
+describe.each([
+  ['light', light],
+  ['dark', dark],
+])('%s theme', (_name, t) => {
   it.each(PAIRS)('%s on %s is at least %d:1', (fg, bg, min) => {
     expect(t[fg], fg).toBeDefined();
     expect(t[bg], bg).toBeDefined();
