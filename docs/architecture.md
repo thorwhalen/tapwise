@@ -22,7 +22,7 @@ Each seam is a boundary where a later version adds something without changing wh
 | Gesture tolerances (`GestureConfig`) | generous defaults for slow, unsteady hands | per-learner tuning in Settings |
 | Content (`Catalogue`: apps and lessons as data, given to the app by `main.tsx`; Zod schemas used by the tests) | the built-in catalogue | lesson packs loaded from files (validate with the schemas, then `makeCatalogue`); other languages |
 | Storage (`KeyValueStore`) | localStorage, falling back to memory | native preferences in the app shells; sync |
-| Help (`LadderConfig`) | 2 misses or 25 s per rung | spoken hints; a helper mode where someone else drives the demonstration |
+| Help (`LadderConfig`) | 2 misses or 20 s per rung | spoken hints; a helper mode where someone else drives the demonstration |
 
 ## Why the practice phone sits inside a frame
 

@@ -27,7 +27,19 @@ const ICONS: Record<Icon, LucideIcon> = {
 };
 
 /** Why a gesture did nothing, so the coach can say something useful. */
-export type MissReason = 'nothing-there' | 'long-press' | 'unclear';
+export type MissReason =
+  | 'nothing-there'
+  | 'long-press'
+  | 'unclear'
+  /** a sideways slide that started too far in from the edge, where a back swipe would work */
+  | 'edge-miss'
+  /** a slide up that started above the home bar */
+  | 'home-miss'
+  /** one tap where a double tap would work */
+  | 'double-tap-slow';
+
+/** how far in from an edge (px) a slide still reads as a near miss of a back or home swipe */
+const NEAR_MISS_PX = 110;
 
 /** What the demonstration finger acts out; `scroll-up`/`scroll-down` when the target is off screen. */
 export type DemoGesture = Move['gesture'] | 'scroll-up' | 'scroll-down';
@@ -38,6 +50,10 @@ export interface SimPhoneProps {
   state: SimState;
   onMove: (move: Move) => void;
   onMiss: (reason: MissReason) => void;
+  /** a finger touched the practice phone */
+  onTouch?: () => void;
+  /** the move the coach expects next, to tell a near miss from a different try */
+  expected?: Move | null;
   /** the move whose target gets a ring */
   highlight?: Move | null;
   /** the move the finger demonstrates */
@@ -53,10 +69,10 @@ interface Box {
   h: number;
 }
 
-export function SimPhone({ phone, platform, state, onMove, onMiss, highlight, demo, paused }: SimPhoneProps) {
+export function SimPhone({ phone, platform, state, onMove, onMiss, onTouch, expected, highlight, demo, paused }: SimPhoneProps) {
   const root = useRef<HTMLDivElement>(null);
-  const live = useRef({ state, platform, onMove, onMiss, paused });
-  live.current = { state, platform, onMove, onMiss, paused };
+  const live = useRef({ state, platform, onMove, onMiss, onTouch, expected, paused });
+  live.current = { state, platform, onMove, onMiss, onTouch, expected, paused };
   const [ripples, setRipples] = useState<Array<{ id: number; x: number; y: number }>>([]);
 
   useEffect(() => {
@@ -85,11 +101,25 @@ export function SimPhone({ phone, platform, state, onMove, onMiss, highlight, de
       if (paused) return;
       const gesture = platform.interpret(g);
       if (!gesture) return onMiss(g.kind === 'press' ? 'long-press' : 'nothing-there');
+      /** why a gesture that did nothing came close to one that would have worked */
+      const nearMiss = (moves: Move[], keys: string[]): MissReason => {
+        // only a near miss of the move the coach is waiting for; anything else is just "nothing there"
+        const want = live.current.expected?.gesture;
+        if (g.kind === 'swipe') {
+          const w = el.clientWidth;
+          const h = el.clientHeight;
+          if (want === 'edge-back' && gesture === 'swipe-right' && g.at.x < NEAR_MISS_PX) return 'edge-miss';
+          if (want === 'edge-back' && gesture === 'swipe-left' && g.at.x > w - NEAR_MISS_PX && platform.backSwipes.some((b) => b.edge === 'right')) return 'edge-miss';
+          if (want === 'home-swipe' && gesture === 'swipe-up' && g.at.y > h - NEAR_MISS_PX) return 'home-miss';
+        }
+        if (want === 'doubletap' && gesture === 'tap' && moves.some((m) => m.gesture === 'doubletap' && keys.includes(m.key))) return 'double-tap-slow';
+        return 'nothing-there';
+      };
       const moves = movesFrom(state, phone, platform);
       // the phone's own zones (the home bar, the edges) answer to their gesture wherever it starts
       if (gesture === 'edge-back' || gesture === 'home-swipe') {
         const m = moves.find((m) => m.gesture === gesture && m.key.startsWith('@'));
-        return m ? onMove(m) : onMiss('nothing-there');
+        return m ? onMove(m) : onMiss(nearMiss(moves, []));
       }
       for (const key of keysAt(client)) {
         const m = moves.find((m) => m.gesture === gesture && m.key === key);
@@ -103,7 +133,7 @@ export function SimPhone({ phone, platform, state, onMove, onMiss, highlight, de
           return;
         }
       }
-      onMiss('nothing-there');
+      onMiss(nearMiss(moves, keysAt(client)));
     }
 
     return attachGestures(el, {
@@ -112,6 +142,7 @@ export function SimPhone({ phone, platform, state, onMove, onMiss, highlight, de
         if (!live.current.paused) live.current.onMiss('unclear');
       },
       onDown: (at) => {
+        live.current.onTouch?.();
         const id = ++rippleId;
         setRipples((r) => [...r, { id, ...at }]);
         setTimeout(() => setRipples((r) => r.filter((x) => x.id !== id)), 600);

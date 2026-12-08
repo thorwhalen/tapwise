@@ -60,7 +60,7 @@ Labels on every app control: this audience must not be asked to decode icons out
 ## 6. Interaction rules
 
 - **Errorless learning:** nothing in the practice phone is a dead end. A wrong move is not a failure: the coach counts it and offers more help (hint text, then a highlight, then a demonstration), and the learner always does the move themselves.
-- **Hint ladder:** level 0 the task; level 1 a word hint (what to look for); level 2 a pulsing ring on the place to touch; level 3 an animated finger demonstrating the move, repeated until the learner does it. The ladder rises on the Hint button, after two moves that do not help, or after 25 s without progress.
+- **Hint ladder:** level 0 the task; level 1 a word hint (what to look for); level 2 a pulsing ring on the place to touch; level 3 an animated finger demonstrating the move, repeated until the learner does it. The ladder rises on the Hint button, after two moves that do not help, or after 20 s without progress.
 - **Feedback:** every touch on the practice phone shows a touch ripple where the finger landed, within the frame (feedback principle). A completed step shows a short "Well done" in the instruction bar and a check mark.
 - **Gestures are forgiving:** generous tap movement tolerance, a double-tap window of 500 ms, swipe distance of 40 px, edge zones of 28 px.
 - **Empty, loading, error states:** none load over the network; progress lives on the device. A storage failure falls back to in-memory progress silently.

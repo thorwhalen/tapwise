@@ -48,11 +48,11 @@ export interface GestureConfig {
 }
 
 export const DEFAULT_GESTURE_CONFIG: GestureConfig = Object.freeze({
-  tapSlop: 18,
+  tapSlop: 28,
   pressMs: 700,
   swipeMin: 40,
   edge: 28,
-  bottomEdge: 40,
+  bottomEdge: 52,
   doubleTapMs: 500,
   doubleTapSlop: 40,
 });
@@ -145,7 +145,9 @@ export function createTapPairer(
         flush();
       }
     },
-    push(g: RawGesture) {
+    push(raw: RawGesture) {
+      // a touch held a little long is still meant as a tap, and can be half of a double tap
+      const g: RawGesture = raw.kind === 'press' ? { kind: 'tap', at: raw.at, liftedAt: raw.at.t + raw.ms } : raw;
       if (g.kind !== 'tap') {
         flush();
         emit(g);

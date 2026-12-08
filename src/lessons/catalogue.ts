@@ -41,6 +41,18 @@ export function exerciseStart(exercise: Exercise, phone: Phone): SimState {
   return app ? openAt(app, ...(stack ?? [phone.app(app).start])) : HOME;
 }
 
+/**
+ * Where the phone is when a step begins: the exercise's start, then the shortest way through the
+ * steps before it. Used to carry on a lesson where the learner left it.
+ */
+export function stepStart(exercise: Exercise, step: number, phone: Phone, platform: PlatformProfile): SimState {
+  let state = exerciseStart(exercise, phone);
+  for (const s of exercise.steps.slice(0, step)) {
+    for (const move of solve(state, s.goal, phone, platform) ?? []) state = apply(state, move.action, phone);
+  }
+  return state;
+}
+
 function checkApps(apps: readonly App[]): void {
   const seen = new Set<string>();
   for (const app of apps) {

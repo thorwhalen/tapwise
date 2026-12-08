@@ -45,3 +45,23 @@ export function markDone(store: KeyValueStore, lessonId: string): string[] {
 export function resetDone(store: KeyValueStore): void {
   store.delete('done');
 }
+
+/** Where the learner is in a lesson: kept when they leave, so they can carry on later. */
+export interface LessonPlace {
+  exercise: number;
+  step: number;
+  /** how many steps the lesson had when the place was kept: a changed lesson starts again */
+  of?: number;
+}
+
+export function loadPlace(store: KeyValueStore, lessonId: string): LessonPlace | null {
+  const saved = store.get<Partial<LessonPlace>>(`place:${lessonId}`);
+  return saved && Number.isInteger(saved.exercise) && Number.isInteger(saved.step)
+    ? { exercise: saved.exercise!, step: saved.step!, of: saved.of }
+    : null;
+}
+
+export function savePlace(store: KeyValueStore, lessonId: string, place: LessonPlace | null): void {
+  if (place) store.set(`place:${lessonId}`, place);
+  else store.delete(`place:${lessonId}`);
+}

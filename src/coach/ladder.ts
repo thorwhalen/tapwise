@@ -19,7 +19,7 @@ export interface LadderConfig {
   idleMs: number;
 }
 
-export const DEFAULT_LADDER_CONFIG: LadderConfig = Object.freeze({ missesPerRung: 2, idleMs: 25_000 });
+export const DEFAULT_LADDER_CONFIG: LadderConfig = Object.freeze({ missesPerRung: 2, idleMs: 20_000 });
 
 export interface Ladder {
   rung: number;

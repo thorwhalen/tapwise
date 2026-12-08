@@ -33,11 +33,11 @@ describe('hint ladder', () => {
 
   it('climbs after a long pause without progress', () => {
     let l = startLadder(1, 0);
-    l = step(l, { type: 'tick', now: 24_000 });
+    l = step(l, { type: 'tick', now: 19_000 });
     expect(l.rung).toBe(0);
-    l = step(l, { type: 'tick', now: 25_000 });
+    l = step(l, { type: 'tick', now: 20_000 });
     expect(l.rung).toBe(1);
-    l = step(l, { type: 'tick', now: 30_000 });
+    l = step(l, { type: 'tick', now: 25_000 });
     expect(l.rung).toBe(1);
   });
 });
@@ -78,5 +78,18 @@ describe('settings and progress', () => {
     const store = localStore('tapwise:', refusing);
     store.set('done', ['tap']);
     expect(store.get('done')).toEqual(['tap']);
+  });
+});
+
+describe('the learner\'s place in a lesson', () => {
+  it('is kept and cleared through the store', async () => {
+    const { loadPlace, savePlace } = await import('../src/store/settings');
+    const { memoryStore } = await import('../src/store/kv');
+    const store = memoryStore();
+    expect(loadPlace(store, 'tap')).toBeNull();
+    savePlace(store, 'tap', { exercise: 0, step: 1, of: 2 });
+    expect(loadPlace(store, 'tap')).toEqual({ exercise: 0, step: 1, of: 2 });
+    savePlace(store, 'tap', null);
+    expect(loadPlace(store, 'tap')).toBeNull();
   });
 });

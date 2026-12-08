@@ -109,3 +109,18 @@ describe('platform interpretation', () => {
     expect(PLATFORMS.ios.interpret(swipe(null, 'up'))).toBe('swipe-up');
   });
 });
+
+describe('a touch held a little long', () => {
+  it('pairs with a tap into a double tap', () => {
+    const out: string[] = [];
+    const timers: Array<() => void> = [];
+    const pairer = createTapPairer((g) => out.push(g.kind), {
+      wantsDoubleTap: () => true,
+      setTimer: (fn) => timers.push(fn) - 1,
+      clearTimer: (i) => void (timers[i] = () => {}),
+    });
+    pairer.push({ kind: 'press', at: { x: 100, y: 100, t: 0 }, ms: 800 });
+    pairer.push({ kind: 'tap', at: { x: 102, y: 100, t: 1000 }, liftedAt: 1060 });
+    expect(out).toEqual(['doubletap']);
+  });
+});
