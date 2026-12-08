@@ -1,0 +1,20 @@
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+*.log
+.DS_Store
+.env*
+# native build outputs (the native projects themselves are committed)
+android/app/build/
+android/build/
+android/.gradle/
+android/app/src/main/assets/public/
+ios/App/build/
+ios/App/App/public/
+ios/DerivedData/
+*.apk
+*.aab
+*.keystore
+*.jks
