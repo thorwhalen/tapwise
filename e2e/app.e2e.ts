@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { LESSONS } from '../src/lessons/builtin';
-import { edgeBack, perform, phone, tapKey, touchDrag, touchHold } from './gestures';
+import { drag, edgeBack, perform, phone, tapKey, touchDrag, touchHold } from './gestures';
 
 /** Keep the tests' storage to this app's own keys. */
 test.afterEach(async ({ page }) => {
@@ -133,10 +133,10 @@ for (const id of ['back-swipe', 'home', 'find-your-way']) {
   });
 }
 
-test('Stop returns home, and Back from a lesson does not leave the app', async ({ page }) => {
+test('Leave returns home, and Back from a lesson does not leave the app', async ({ page }) => {
   await page.goto('./');
   await page.getByTestId('lesson-swipe').click();
-  await page.getByRole('button', { name: 'Stop' }).click();
+  await page.getByRole('button', { name: 'Leave' }).click();
   await expect(page.getByRole('heading', { name: 'tapwise' })).toBeVisible();
   await page.getByTestId('lesson-swipe').click();
   await page.goBack();
@@ -147,7 +147,7 @@ test('larger text applies everywhere, the practice phone included', async ({ pag
   const labelSize = async () => {
     await openLesson(page, 'tap');
     const px = await phone(page).locator('.sim-app-label').first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-    await page.getByRole('button', { name: 'Stop' }).click();
+    await page.getByRole('button', { name: 'Leave' }).click();
     return px;
   };
   const before = await labelSize();
@@ -176,10 +176,51 @@ test('a slow double tap still counts as a double tap', async ({ page }) => {
   await expect(page.getByTestId('praise')).toBeVisible();
 });
 
-test('a long touch is explained, not called a wrong place', async ({ page }) => {
+test('a touch held a little long still counts as a tap', async ({ page }) => {
   await openLesson(page, 'tap');
   await touchHold(page, 'app:messages', 1000);
-  await expect(page.getByText(/That was a long touch/)).toBeVisible();
+  await expect(page.getByTestId('praise')).toBeVisible();
+});
+
+test('leaving part-way and coming back carries on at the same step', async ({ page }) => {
+  await openLesson(page, 'tap');
+  await tapKey(page, 'app:messages');
+  await expect(page.getByTestId('task')).toContainText('Sam');
+  await page.getByRole('button', { name: 'Leave' }).click();
+  await page.getByTestId('lesson-tap').click();
+  await expect(page.getByTestId('task')).toContainText('Sam');
+  await expect(page.getByTestId('note')).toContainText('carrying on where you left off');
+});
+
+test('going somewhere else is no harm: the step can be started again', async ({ page }) => {
+  await openLesson(page, 'tap');
+  await tapKey(page, 'app:photos');
+  await expect(page.getByTestId('note')).toContainText('No harm done');
+  await expect(phone(page)).toHaveAttribute('data-app', 'photos');
+  await page.getByTestId('restart-step').click();
+  await expect(phone(page)).toHaveAttribute('data-app', 'home');
+  await expect(page.getByTestId('restart-step')).toBeHidden();
+});
+
+test('a back swipe that starts too far in gets a "nearly" note', async ({ page }) => {
+  await openLesson(page, 'back-swipe');
+  const b = (await phone(page).boundingBox())!;
+  const y = b.y + b.height / 2;
+  await drag(page, { x: b.x + 70, y }, { x: b.x + b.width * 0.8, y });
+  await expect(page.getByTestId('note')).toContainText('Start the slide right at the edge');
+});
+
+test('the practice phone stays put while help appears, even at the largest text', async ({ page }) => {
+  await page.goto('./#/settings');
+  await page.getByText('Largest').click();
+  await openLesson(page, 'back-swipe');
+  const top = async () => (await phone(page).boundingBox())!.y;
+  const before = await top();
+  for (let i = 0; i < 4; i++) {
+    if (await page.getByTestId('hint').isVisible()) await page.getByTestId('hint').click();
+    await page.waitForTimeout(200);
+    expect(Math.abs((await top()) - before)).toBeLessThan(2);
+  }
 });
 
 test('every icon in the web manifest is there', async ({ page, request }) => {

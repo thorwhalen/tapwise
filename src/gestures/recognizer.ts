@@ -48,11 +48,11 @@ export interface GestureConfig {
 }
 
 export const DEFAULT_GESTURE_CONFIG: GestureConfig = Object.freeze({
-  tapSlop: 18,
+  tapSlop: 28,
   pressMs: 700,
   swipeMin: 40,
-  edge: 28,
-  bottomEdge: 40,
+  edge: 40,
+  bottomEdge: 52,
   doubleTapMs: 500,
   doubleTapSlop: 40,
 });

@@ -85,9 +85,10 @@ export const LESSONS: readonly Lesson[] = Object.freeze([
         start: { app: 'photos', stack: ['albums', 'holiday'] },
         steps: [
           {
-            say: 'This photo has no Back button on the screen. Go back to the albums: {backSwipe}.',
+            say: 'Go back to the albums: {backSwipe}.',
             goal: { kind: 'at', app: 'photos', screen: 'albums' },
             hints: [
+              'This photo has no Back button on the screen.',
               {
                 ios: 'Start right at the edge of the practice phone, not in the middle.',
                 android: 'Start right at the edge of the practice phone, not in the middle.',

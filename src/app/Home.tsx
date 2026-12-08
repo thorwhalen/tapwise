@@ -36,6 +36,12 @@ export function Home({ lessons, platform, done, onOpenLesson, onOpenSettings, in
         <button class="button button-primary button-big" type="button" onClick={() => onOpenLesson(nextUp.id)}>
           {allDone ? 'Practise again' : started ? `Continue: ${say(nextUp.title, platform)}` : 'Start practising'}
         </button>
+        <p class="home-phone" data-testid="lessons-for">
+          Lessons for {platform.label}.{' '}
+          <button class="link-button" type="button" onClick={onOpenSettings}>
+            Change
+          </button>
+        </p>
       </header>
 
       <section aria-labelledby="lessons-title">
@@ -109,7 +115,7 @@ function GetTheApp({ installed }: { installed: boolean }) {
             <Smartphone size={24} aria-hidden /> Android
           </h3>
           <a class="button button-primary" href={CONFIG.androidApkUrl} data-testid="apk">
-            <Download size={22} aria-hidden /> Download the Android app
+            <Download size={22} aria-hidden /> Get the Android app
           </a>
           <p class="small">
             Your phone may ask to allow installing apps from your browser: allow it for this download. Or, in Chrome, open the menu ⋮ and tap “Add to Home screen”.

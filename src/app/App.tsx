@@ -6,7 +6,7 @@ import type { Catalogue } from '../lessons/catalogue';
 import { say } from '../lessons/say';
 import { PLATFORMS } from '../platform/profiles';
 import type { KeyValueStore } from '../store/kv';
-import { loadDone, loadSettings, markDone, resetDone, saveSettings, type Settings } from '../store/settings';
+import { loadDone, loadPlace, loadSettings, markDone, resetDone, savePlace, saveSettings, type Settings } from '../store/settings';
 import { Home } from './Home';
 import { Practice } from './Practice';
 import { leaveTo, navigate, useRoute } from './route';
@@ -50,6 +50,8 @@ export function App({ catalogue, store, userAgent, installed }: AppProps) {
         lesson={lesson}
         platform={platform}
         onFinish={(id) => setDone(markDone(store, id))}
+        resumeAt={loadPlace(store, lesson.id)}
+        onPlace={(place) => savePlace(store, lesson.id, place)}
         onStop={() => leaveTo({ name: 'home' })}
         onOpenLesson={(id) => navigate({ name: 'lesson', id }, { replace: true })}
       />

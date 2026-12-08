@@ -118,7 +118,8 @@ function interpreter(backSwipes: PlatformProfile['backSwipes'], { homeSwipe = tr
       case 'doubletap':
         return 'doubletap';
       case 'press':
-        return null;
+        // a touch held a little long is still meant as a tap (slow fingers rest before lifting)
+        return 'tap';
       case 'swipe':
         if (homeSwipe && g.edge === 'bottom' && g.dir === 'up') return 'home-swipe';
         if (backSwipes.some((b) => b.edge === g.edge && b.dir === g.dir)) return 'edge-back';

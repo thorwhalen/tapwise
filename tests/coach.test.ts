@@ -33,11 +33,11 @@ describe('hint ladder', () => {
 
   it('climbs after a long pause without progress', () => {
     let l = startLadder(1, 0);
-    l = step(l, { type: 'tick', now: 24_000 });
+    l = step(l, { type: 'tick', now: 19_000 });
     expect(l.rung).toBe(0);
-    l = step(l, { type: 'tick', now: 25_000 });
+    l = step(l, { type: 'tick', now: 20_000 });
     expect(l.rung).toBe(1);
-    l = step(l, { type: 'tick', now: 30_000 });
+    l = step(l, { type: 'tick', now: 25_000 });
     expect(l.rung).toBe(1);
   });
 });
